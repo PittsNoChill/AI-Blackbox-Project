@@ -236,6 +236,25 @@ the baseline is the original gate.
 | Checks on short prompts | 12 of 23 | **22 of 23** |
 | **Speed:** average time per prompt | **6.5 s** | 8.5 s |
 
+### Ordinary chat, on a public test
+
+470 questions from [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490 messages on many subjects. Counted: how often
+**every message that holds part of the answer** reaches the model. No model was run, so this doesn't show whether it answers correctly.
+
+| Measure | `stage7_v5` (current, baseline) | `stage7_v6` (new, off by default) |
+| --- | --- | --- |
+| All needed messages reach the model | 28% (132 of 470) | **90%** (421 of 470) |
+| The same, with every message whole | 3% | **82%** |
+| Text added per message, tokens | **about 400** | about 3,900 |
+| Text in each request, tokens | **about 400** | about 9,500 |
+| Facts in front of the model, the 30 bakery prompts above | 72 of 88 | **86 of 88** |
+| Time per message at 300,000 tokens of history | 1.66 s | **0.35 s** |
+
+- **The current version sends little in chat, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
+  message that holds a fact and a question is filed as a question, and those are never sent back.
+- **`stage7_v6` was designed with the help of these same questions,** so 90% may be flattering. It hasn't been tested on a second set yet.
+- Coding prompts are the same in both: 32 of 32 in the 30-message coding script.
+
 ### Short follow-ups
 
 What happens after code is rejected with only "That isn't right yet. Please fix it." `stage7_v5` is compared with the version
@@ -267,6 +286,7 @@ gate now sends what is needed; the local model doesn't always use it well.
 - **Very long chats are weak.** In offline tests of `stage7_v2` and v3, which the current chat selection is built on, almost none of the sampled current
   facts were found from 200 messages on.
 - **Look-alike messages** can be mistaken for repeats and left out.
+- **Facts told next to a question are lost in chat** with `stage7_v5`. `stage7_v6` fixes this, but sends more text and is new.
 - **The evidence is early:** two models, a few tasks and few repeats. The coding tests use the project's own words, so they don't show the
   word-matching problem above.
 
@@ -308,6 +328,7 @@ Coding mode builds and runs model-written C# as your own user, without a sandbox
 
 | Profile | What it uses |
 | --- | --- |
+| `stage7_v6` (new, off) | `stage7_v6_window.py` over v5, for chat only: keeps what it doesn't recognize, brings the messages around a hit along, and keeps earlier turns in front of the model |
 | `stage7_v5` (current) | `stage7_v5_followup.py` over v4: a short follow-up keeps the rules and the request it follows, and rejected code is shown on the next turn |
 | `stage7_v4` | `stage7_v4_coding_memory.py` over v2, with `stage7_v3_selection.py` for ordinary chat |
 | `stage7_v2` | `stage7_experimental_*.py` over the Stage 6.6 files |

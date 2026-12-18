@@ -34,10 +34,14 @@ elif GATE_PROFILE == "stage7_v5":
     # v5: follow-up turns over v4.
     from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
     from stage7_v5_followup import select_and_build_context  # noqa: F811
+elif GATE_PROFILE == "stage7_v6":
+    # v6: keep by default with a running window, for chat. Coding turns go to v5.
+    from stage7_v6_window import analyze_incoming_message_v6 as analyze_incoming_message  # noqa: F811
+    from stage7_v6_window import select_and_build_context  # noqa: F811
 elif GATE_PROFILE != "core":
-    raise ValueError(f"Unknown GATE_PROFILE {GATE_PROFILE!r}; use 'stage7_v5', 'stage7_v4', 'stage7_v2', 'stage6_6_ec' or 'core'.")
+    raise ValueError(f"Unknown GATE_PROFILE {GATE_PROFILE!r}; use 'stage7_v6', 'stage7_v5', 'stage7_v4', 'stage7_v2', 'stage6_6_ec' or 'core'.")
 from lifecycle import LifecycleManager
-if GATE_PROFILE in ("stage7_v2", "stage7_v4", "stage7_v5"):
+if GATE_PROFILE in ("stage7_v2", "stage7_v4", "stage7_v5", "stage7_v6"):
     from stage7_experimental_lifecycle import ChangeOnlyLifecycleManager as LifecycleManager  # noqa: F811
 from ollama_client import send_chat
 

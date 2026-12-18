@@ -208,7 +208,7 @@ def build_coding_messages(system_prompt: str, messages: list[dict[str, str]], db
                           prompt: str, last_feedback: str, last_written: list[str]) -> tuple[list[dict[str, str]], int, dict[str, Any]]:
     """base_coding_messages, plus the last attempt when the user rejected it (gate profile stage7_v5)."""
     final, num_ctx, channel = base_coding_messages(system_prompt, messages, db_path, task_id, prompt, last_feedback, last_written)
-    if gate.GATE_PROFILE == "stage7_v5":
+    if gate.GATE_PROFILE in ("stage7_v5", "stage7_v6"):
         return followup.with_last_attempt(final, num_ctx, channel, db_path, task_id, last_feedback)
     return final, num_ctx, channel
 
