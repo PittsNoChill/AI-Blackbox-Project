@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="gate-key" content="{{KEY}}">
+<title>Context Gate</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<nav id="side" aria-label="Projects and settings">
+  <h1>Context Gate</h1>
+  <p id="memory-kind"></p>
+  <h2>Projects</h2>
+  <ul id="projects"></ul>
+  <form id="new-project"><input id="new-name" aria-label="Name of the new project" placeholder="New project name" maxlength="60" autocomplete="off"><button>Add</button></form>
+  <h2 id="ai-title">Which AI answers</h2>
+  <div id="ai-choices" class="choices" role="group" aria-labelledby="ai-title"><button id="ai-local" type="button">Local model</button><button id="ai-outside" type="button">Outside AI</button></div>
+  <p class="hint" id="ai-note"></p>
+  <form id="ai-form" autocomplete="off" hidden>
+    <label>Service<select id="ai-service"></select></label>
+    <label id="ai-address-row">Address<input id="ai-address" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false"></label>
+    <label>Your key<input id="ai-key" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <button id="ai-check" type="button">Check connection</button>
+    <p class="hint" id="ai-checked" role="status"></p>
+    <label>Model<input id="ai-model" list="ai-models" autocomplete="off" spellcheck="false"></label><datalist id="ai-models"></datalist>
+    <button id="ai-save">Save and use</button>
+    <div class="row"><button id="ai-cancel" type="button">Cancel</button><button id="ai-forget" type="button">Remove key</button></div>
+  </form>
+  <h2 id="window-title">Window size</h2>
+  <div id="window-choices" class="choices" role="group" aria-labelledby="window-title"></div>
+  <form id="window-form"><input id="window-typed" aria-label="Window size in tokens" inputmode="numeric" autocomplete="off"><button>Set</button></form>
+  <p class="hint" id="window-note"></p>
+</nav>
+<main>
+  <header>
+    <h2 id="project-name">Pick a project</h2>
+    <div class="actions">
+      <button id="undo" type="button">Undo</button>
+      <button id="clear" type="button">Clear project</button>
+    </div>
+  </header>
+  <div id="notice" role="status" hidden></div>
+  <section id="chat" aria-label="Conversation"></section>
+  <section id="decision" aria-label="Files from the last reply" hidden></section>
+  <p id="goes-to" class="warn" hidden></p>
+  <form id="composer">
+    <textarea id="text" rows="3" aria-label="Your message" placeholder="Write a message"></textarea>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="coding"> Coding mode: the reply may hold C# files, which are built and wait for your approval</label>
+      <button id="send">Send</button>
+    </div>
+  </form>
+</main>
+<aside aria-label="Details">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-sent" aria-controls="pane-sent" aria-selected="true" type="button">What was sent</button>
+    <button role="tab" id="tab-files" aria-controls="pane-files" aria-selected="false" type="button">Context files</button>
+  </div>
+  <div id="pane-sent" role="tabpanel" aria-labelledby="tab-sent"></div>
+  <div id="pane-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+    <p class="warn">These files are only stored for now. The gate does not read them yet, so the model does not see them.</p>
+    <ul id="files"></ul>
+    <div class="row"><button id="file-new" type="button">New file</button><label class="button">Add from this PC<input type="file" id="file-pick" accept=".md,.txt,.cs,.json,.csv,text/*"></label></div>
+    <form id="editor" hidden>
+      <input id="file-name" aria-label="File name" placeholder="File name, e.g. style.md" maxlength="100" autocomplete="off">
+      <textarea id="file-text" rows="14" aria-label="File text"></textarea>
+      <div class="row"><button>Save</button><button type="button" id="file-cancel">Cancel</button></div>
+    </form>
+  </div>
+</aside>
+<dialog id="ask"><p id="ask-text"></p><div class="row"><button id="ask-no" type="button">Cancel</button><button id="ask-yes" type="button"></button></div></dialog>
+<script src="/page.js"></script>
+</body>
+</html>

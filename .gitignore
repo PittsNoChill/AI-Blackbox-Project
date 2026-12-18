@@ -1,0 +1,24 @@
+# Your conversations and databases
+/data/
+/logs/
+/workspaces/
+/ui/data/
+/ui/live/
+/test_kit/runs/
+/test_kit/sessions/
+*.db
+*.db-*
+*.jsonl
+
+# Build output and caches
+__pycache__/
+*.py[cod]
+bin/
+obj/
+.nuget_cache/
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key

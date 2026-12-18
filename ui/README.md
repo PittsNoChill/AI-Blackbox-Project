@@ -1,0 +1,41 @@
+# Context Gate UI
+
+A page in the browser for the Context Gate. Standard Python only. It uses the gate in the folder above it and changes no gate file.
+
+```bash
+cd ui
+python3 server.py            # then open http://127.0.0.1:8765
+```
+
+The page only answers on the machine it runs on. If that is another computer, connect to it first, then open the same address:
+`ssh -N -L 8765:127.0.0.1:8765 your-server`
+
+## What it does
+
+- **Chat and coding.** Talk through the gate, per project. In coding mode the reply's C# files are built and wait for your approval.
+- **What was sent.** After each message you see how full the window is, and the exact text the model got.
+- **Undo and clear.** A snapshot is taken before every message and before clearing a project. The last 50 are kept, and Undo goes back one step.
+- **Window size.** The setting applies to this program only.
+- **Which AI answers.** The local model (the default), or an outside AI with an OpenAI-style address: OpenAI, Google Gemini, OpenRouter or any
+  other. The gate picks what to send in the same way for both.
+- **Context files.** You can store and edit them per project. The gate does not read them yet.
+
+## Your data
+
+- It works on its own copy of the memory, `data/blackbox.db`, and of the code folders. It starts empty if the gate has no memory yet. `python3 server.py --live` uses the
+  gate's own memory instead; this has not been tried yet.
+- Git ignores `data/` and `live/`, so your conversations stay on your machine.
+- With an outside AI, what the gate picks is sent to that service. The page says so above the message box.
+- API keys are kept in `~/.config/context-gate/keys.json`, outside this folder, one per address. On Linux and macOS only your user can read the file.
+
+## Good to know
+
+- **The connection to outside AIs is new.** It has been tested with a stand-in and with Ollama's OpenAI-style address, not yet with a paid
+  service. Claude's own API format isn't built in.
+- One reply from an outside AI can use up to 16,384 tokens, and the page has no spending limit. Set one at the service.
+- Don't point "Another service" at Ollama: that address has no window setting, so Ollama picks its own. Use the local model for it.
+- The speeds shown next to the window sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
+- A message that is being answered can't be stopped, and an undo can't be redone.
+- Coding mode builds and runs model-written C# as your own user, without a sandbox.
+
+`CONTEXT_GATE_DIR` points the page at a gate in another folder.
