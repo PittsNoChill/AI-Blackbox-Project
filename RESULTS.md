@@ -44,8 +44,8 @@ The gate works on the processor and uses no graphics memory. Measured on 2026-12
 | Memory of the program, at the end | 47 MB | 53 MB | 60 MB |
 | Database on disk | 3.1 MB | 3.0 MB | 2.9 MB |
 
-- **It hardly slows down in a long chat:** about 25 to 35 ms more per prompt after 500 messages.
-- **Next to the model it is small.** An answer from the local model took 35 to 50 seconds in the coding tests.
+- **It slows down only a little in a long chat:** 26 to 37 ms more per prompt after about 500 messages.
+- **Next to the model it is small.** An answer from the local model took 35 to 70 seconds on average in the coding tests with long conversations.
 - **The chats ran one after another in the same program,** so the memory of chats 2 and 3 includes what was left from the ones before.
 - **Not included:** the page in the browser, the log of what was sent, and building C# in coding mode. There is no baseline, because sending the whole conversation needs no such step.
 
