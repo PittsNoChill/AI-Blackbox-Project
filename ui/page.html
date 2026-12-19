@@ -69,10 +69,10 @@
     <p class="meta" id="ai-checked" role="status"></p>
     <div class="row"><button id="ai-save" class="main">Save and use</button><button id="ai-check" type="button">Check connection</button><button id="ai-cancel" class="quiet" type="button">Cancel</button><button id="ai-forget" class="quiet bad" type="button">Remove key</button></div>
   </form>
-  <h3 id="window-title">Window size</h3>
+  <h3 id="window-title">Context size</h3>
   <p class="meta" id="window-note"></p>
   <div id="window-choices" class="cards" role="group" aria-labelledby="window-title"></div>
-  <form id="window-form" class="row"><label for="window-typed">Another size, in tokens</label><input id="window-typed" inputmode="numeric" autocomplete="off"><button>Set</button></form>
+  <form id="window-form" class="row"><label for="window-typed">Your own size, in tokens</label><input id="window-typed" inputmode="numeric" autocomplete="off" placeholder="80000 or 80k"><button>Set</button></form>
   <h3 id="apps-title">Your AI apps</h3>
   <p class="meta" id="apps-note"></p>
   <div id="apps-on" class="cards" role="group" aria-labelledby="apps-title">
@@ -124,7 +124,9 @@
   <details name="help" id="help-ai"><summary>Which AI answers</summary><div><p><strong>Local model:</strong> runs on your own computer. It costs nothing per message, and nothing leaves the computer.</p>
 <p><strong>Outside AI:</strong> uses your own key from a service such as OpenAI or Google. Your message and the memory picked for it go to that service, and it may charge you.</p>
 <p>Google Gemini works for Chat. Don't use it for Code here yet, because it can miss part of the instructions.</p>
-<p><strong>Window size</strong> is how much the local model can hold at once. 60k is enough for most things.</p>
+<p><strong>Context size</strong>, also called the window, is how much the local model can hold at once. 60k is enough for most things.</p>
+<ul><li><strong>Default:</strong> the gate asks for no size. The model uses the one set in Ollama, and the gate fits its own text to it. If you never set one, Ollama picks it, and that can be as small as 4,096.</li>
+<li><strong>Your own size:</strong> type any number from 8,192 to 1,048,576 in the box, or for example 80k, and click Set. Larger sizes need more graphics memory.</li></ul>
 <button type="button" data-go="ai-title">Open this setting</button></div></details>
   <details name="help" id="help-apps"><summary>Using your normal AI app</summary><div><p>You don't have to use this page. Your own AI app can use the gate too, while the Context Gate is running.</p>
 <ul><li><strong>An app made for Ollama</strong> may need no change.</li>

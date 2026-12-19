@@ -8,6 +8,7 @@ from config import (
     DEFAULT_MODEL,
     MODEL_NUM_CTX,
     MODEL_NUM_PREDICT,
+    MODEL_SEND_WINDOW,
     MODEL_WINDOW,
     MODEL_THINK,
     OLLAMA_BASE_URL,
@@ -17,6 +18,26 @@ from config import (
 
 class OllamaClientError(RuntimeError):
     """Raised when a request to the local Ollama server fails."""
+
+
+def model_window(model: str = DEFAULT_MODEL, base_url: str = OLLAMA_BASE_URL, timeout: int = REQUEST_TIMEOUT_SECONDS) -> int:
+    """
+    The window a model gets when no size is asked for, or 0 when Ollama doesn't say.
+    An empty request loads the model as it is set up in Ollama, which the next message would do anyway. Then Ollama tells
+    the size. It is only read here, never set.
+    """
+    base = base_url.rstrip("/")
+    load = urllib.request.Request(f"{base}/api/generate", json.dumps({"model": model, "stream": False}).encode("utf-8"),
+                                  {"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(load, timeout=timeout) as response:
+            response.read()
+        with urllib.request.urlopen(f"{base}/api/ps", timeout=10) as response:
+            running = json.loads(response.read().decode("utf-8"))["models"]
+        name = model if ":" in model.rpartition("/")[2] else model + ":latest"
+        return next((int(m.get("context_length") or 0) for m in running if m.get("name") == name), 0)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 0                                # the message itself will show what is wrong
 
 
 def send_chat(
@@ -32,12 +53,15 @@ def send_chat(
     the parsed response along with timing and token telemetry.
     """
     url = f"{base_url.rstrip('/')}/api/chat"
+    options = {"num_predict": MODEL_NUM_PREDICT}
+    if MODEL_SEND_WINDOW:                       # otherwise the size set in Ollama counts
+        options["num_ctx"] = max(num_ctx or MODEL_NUM_CTX, MODEL_WINDOW)
     payload = {
         "model": model,
         "messages": messages,
         "stream": False,
         "think": MODEL_THINK,
-        "options": {"num_ctx": max(num_ctx or MODEL_NUM_CTX, MODEL_WINDOW), "num_predict": MODEL_NUM_PREDICT},
+        "options": options,
     }
     encoded_payload = json.dumps(payload).encode("utf-8")
 

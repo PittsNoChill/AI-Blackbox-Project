@@ -34,7 +34,7 @@ class App:
     def state(self) -> dict:
         e, j = self.e, self.job
         snaps = e.snapshots()
-        return {"version": eng.UI_VERSION, "live": e.live, "window": e.window, "default_window": eng.DEFAULT_WINDOW,
+        return {"version": eng.UI_VERSION, "live": e.live, "window": e.window, "window_ai_default": e.ai_default, "window_seen": e.window_seen, "default_window": eng.DEFAULT_WINDOW,
                 "model": eng.config.DEFAULT_MODEL, "ai": e.ai(), "projects": e.projects(), "starts": [{"id": c["id"], "name": c["name"]} for c in eng.baseline.choices()], "save_problem": e.save_problem, "undo": snaps[-1] if snaps else None, "undo_steps": len(snaps),
                 "job": None if j is None else {k: j[k] for k in ("id", "project", "text", "coding", "done")} | {"seconds": round(time.time() - j["t0"])},
                 "waiting": e.waiting() if j is None or j["done"] else None, "apps": self.apps.state()}

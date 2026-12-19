@@ -47,11 +47,14 @@ MIN_RELEVANCE_SCORE = 3.5
 # "stage7_v8"   = one version for chat and coding: v7's way of choosing for both. The current version.
 GATE_PROFILE = "stage7_v8"
 
-# Model call settings. Always sent explicitly, so Ollama's 4,096 default never applies.
+# Model call settings. Sent explicitly, so Ollama's own, often small, window doesn't apply unless you choose that.
 MODEL_NUM_CTX = 8192
 # The window the model keeps open for every message. One size, so the model server does not reload the model
 # between messages. It does not make the gate send more. About 27 KB of graphics memory per token. With
 # less memory, set it lower, for example to 8192.
 MODEL_WINDOW = 61440              # 60k
+# False sends no window at all: the model gets the size that is set in Ollama ("Default" on the page). The gate then
+# still needs to know that size to fit its own text. The page asks Ollama for it; without the page, put it in MODEL_WINDOW.
+MODEL_SEND_WINDOW = True
 MODEL_NUM_PREDICT = 6144
 MODEL_THINK = False

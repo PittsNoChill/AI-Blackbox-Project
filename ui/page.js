@@ -5,7 +5,7 @@ const KINDS = { instructions: "Coding instructions", memory: "Memory the gate pi
 const SIZES = [[61440, "60k", "About 50 s a question"], [102400, "100k", "About 45 s a question"], [204800, "200k", "About 70 s a question"]];
 let state = null, project = null, shown = null, watching = null, clean = "";
 const num = n => Number(n || 0).toLocaleString("en-US"), many = (n, one, more) => `${num(n)} ${n === 1 ? one : more}`;
-const busy = () => !!(state?.job && !state.job.done), sizeName = n => SIZES.find(s => s[0] === n)?.[1] || num(n);
+const busy = () => !!(state?.job && !state.job.done), sizeName = n => state.window_ai_default ? "default" : SIZES.find(s => s[0] === n)?.[1] || num(n);
 const keep = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the page works without it */ } } };
 
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }
@@ -42,10 +42,11 @@ async function refresh() {
   $("ai-local").setAttribute("aria-pressed", !outside); $("ai-outside").setAttribute("aria-pressed", outside); $("ai-local").disabled = $("ai-outside").disabled = $("ai-save").disabled = busy();
   $("ai-local-note").textContent = `${local}, on your own computer. Nothing leaves it.`; $("ai-outside-note").textContent = outside ? `${ai.model} at ${ai.host}. Click to change it.` : "Uses your own key, and may cost money.";
   $("goes-to").classList.toggle("out", outside); $("goes-to").textContent = outside ? `Your message and the memory picked for it go to ${ai.host}. It may charge for each message.` : state.waiting ? "Approve or reject the files first, then you can send the next message." : "Enter sends. Shift + Enter starts a new line.";
-  const choice = (n, label, note) => { const b = el("button", { type: "button", disabled: busy(), onclick: guard(() => setWindow(n)) }, el("strong", { textContent: label }), el("span", { className: "meta", textContent: note })); b.setAttribute("aria-pressed", n === state.window); return b; };
+  const own = state.window_ai_default, seen = state.window_seen;
+  const choice = (n, label, note) => { const b = el("button", { type: "button", disabled: busy(), onclick: guard(() => setWindow(n)) }, el("strong", { textContent: label }), el("span", { className: "meta", textContent: note })); b.setAttribute("aria-pressed", n === (own ? "default" : state.window)); return b; };
   showApps();
-  $("window-choices").replaceChildren(...SIZES.map(s => choice(...s)), ...(SIZES.some(s => s[0] === state.window) ? [] : [choice(state.window, num(state.window), state.window < 61440 ? "Under 60k isn't tested" : "Not measured here")]));
-  $("window-note").textContent = outside ? "This is for the local model. The outside AI has its own limit." : "How much the local model can hold at once. After a change, the next message takes a few seconds longer.";
+  $("window-choices").replaceChildren(choice("default", "Default", seen ? `Ollama uses ${num(seen)}` : "The size set in Ollama"), ...SIZES.map(s => choice(...s)), ...(own || SIZES.some(s => s[0] === state.window) ? [] : [choice(state.window, num(state.window), state.window < 61440 ? "Under 60k isn't tested" : "Not measured here")]));
+  $("window-note").textContent = outside ? "This is for the local model. The outside AI has its own limit." : own ? "The gate asks for no size, so the model uses the one set in Ollama." + (!seen ? " The page shows it after the next message." : seen < 8192 ? ` That is ${num(seen)} tokens now, which is small: replies can break off. Set a larger one in Ollama, or pick a size here.` : "") : "How much the local model can hold at once. After a change, the next message takes a few seconds longer.";
   if (document.activeElement !== $("window-typed")) $("window-typed").value = "";
   $("memory-kind").textContent = state.live ? "This page uses the LIVE memory." : "This page uses its own copy of the memory. The live one isn't touched."; $("memory-kind").classList.toggle("live", state.live);
   $("project-name").textContent = project || "Context Gate";
@@ -150,12 +151,12 @@ function details(on) { $("details").hidden = !on; if (!on) shown = null; }
 const peek = s => { const l = s.split("\n").map(x => x.trim()).filter(Boolean); return (l.find(x => !/source_id=|^```/.test(x)) || l[0] || "").replace(/^[#>*\-\s]+|\*\*|`/g, "").slice(0, 140); };
 async function sent(id) {
   const { info, parts } = await api("/api/sent?exchange=" + encodeURIComponent(id)); shown = id;
-  const share = 100 * info.prompt_tokens / info.window, free = Math.max(0, info.window - info.prompt_tokens - info.reply_room), bar = el("div", { className: "bar" }), list = el("div", { className: "key" });
-  bar.setAttribute("role", "img"); bar.setAttribute("aria-label", info.outside ? `${num(info.prompt_tokens)} tokens sent` : `${num(info.prompt_tokens)} of ${num(info.window)} tokens used`);
+  const sized = !info.outside && info.window > 0, share = sized ? 100 * info.prompt_tokens / info.window : 0, left = Math.max(0, info.window - info.prompt_tokens), kept = Math.min(info.reply_room, left), free = left - kept, bar = el("div", { className: "bar" }), list = el("div", { className: "key" });
+  bar.setAttribute("role", "img"); bar.setAttribute("aria-label", !sized ? `${num(info.prompt_tokens)} tokens sent` : `${num(info.prompt_tokens)} of ${num(info.window)} tokens used`);
   const row = (k, label, n) => list.append(el("i", { className: "k-" + k }), el("span", { textContent: label }), el("b", { textContent: num(n) }));
   for (const k of Object.keys(KINDS)) if (info.used[k]) { const s = el("span", { className: "k-" + k }); s.style.flexGrow = info.used[k]; bar.append(s); row(k, KINDS[k], info.used[k]); }
-  if (!info.outside) {                         // how much of its window an outside AI has left is not known here
-    const room = el("span", { className: "k-room" }); room.style.flexGrow = info.reply_room; bar.append(room); row("room", "Kept for the reply", info.reply_room);
+  if (sized) {                                 // how much of its window an outside AI has left is not known here
+    const room = el("span", { className: "k-room" }); room.style.flexGrow = kept; bar.append(room); row("room", "Kept for the reply", kept);
     const f = el("span"); f.style.flexGrow = free; bar.append(f); row("free", "Free", free);
   }
   const secs = (info.read_s || 0) + (info.load_s || 0), cut = info.done_reason === "length" ? " The reply was cut off at its size limit." : "", items = []; let kind = null;
@@ -164,7 +165,7 @@ async function sent(id) {
     items.push(el("details", { className: "part" }, el("summary", {}, el("span", { textContent: peek(p.content) }), el("span", { className: "meta", textContent: num(p.tokens) })), el("div", { className: "sent-text", textContent: p.content })));
   }
   $("pane-sent").replaceChildren(...[
-    el("p", { className: "big" }, el("strong", { textContent: many(info.prompt_tokens, "token", "tokens") }), info.outside ? ` to ${info.outside} (${info.model})` : `, ${share < 1 ? "under 1" : share.toFixed(0)}% of the window`), bar, list,
+    el("p", { className: "big" }, el("strong", { textContent: many(info.prompt_tokens, "token", "tokens") }), info.outside ? ` to ${info.outside} (${info.model})` : !sized ? ". Ollama didn't say how large its window is." : `, ${share < 1 ? "under 1" : share.toFixed(0)}% of the window`), bar, list,
     info.used.memory || info.older === 0 ? null : el("p", { className: "warn", textContent: "The gate found nothing in memory for this message. It matches words, not meaning, so try the words you used before, for example GPU instead of graphics card." }),
     ...items,
     el("p", { className: "meta", textContent: info.outside ? `${info.counted ? "The total is the service's own count" : "The service gave no count, so the total is an estimate"}; the split is an estimate. The answer took ${Number(info.seconds || 0).toFixed(0)} s` + (info.reply_tokens ? ` and ${num(info.reply_tokens)} tokens, its thinking included.` : ".") + cut

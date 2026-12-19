@@ -35,8 +35,10 @@ from blackbox import SQLiteBlackbox  # noqa: E402
 import api_client as api  # noqa: E402
 
 UI_VERSION = "context_gate_ui.v3"
-WINDOW_MIN, WINDOW_MAX = 8192, 262144
+WINDOW_MIN, WINDOW_MAX = 8192, 1048576
 DEFAULT_WINDOW = config.MODEL_WINDOW
+AI_DEFAULT = "default"                    # send no window: the size set in Ollama counts
+BASE_NUM_CTX, ATTEMPT_MAX = config.MODEL_NUM_CTX, followup.NUM_CTX_MAX
 KEEP_SNAPSHOTS = 50
 KEEP_REPLACED = 10
 AUTOSAVE, SAVE_ENDING = "autosave", ".gatesave"
@@ -92,7 +94,9 @@ class Engine:
         self._open()
         if not live:
             self._copy_code()
-        self.set_window(self._settings().get("window", DEFAULT_WINDOW), save=False)
+        self.ai_default, self.window_seen, self.looked_s = False, 0, 0.0
+        s = self._settings()
+        self.set_window(AI_DEFAULT if s.get("window_ai_default") else s.get("window", DEFAULT_WINDOW), save=False)
 
     def _open(self) -> None:
         self.store = SQLiteBlackbox(db_path=self.db)      # a new store, so nothing old stays in its cache
@@ -115,15 +119,45 @@ class Engine:
     def _save(self, **changes: Any) -> None:
         self.settings_file.write_text(json.dumps(self._settings() | changes))
 
-    def set_window(self, tokens: Any, save: bool = True) -> int:
+    def set_window(self, tokens: Any, save: bool = True) -> Any:
+        """A size in tokens, which is sent with every message, or "default": then none is sent."""
+        if tokens == AI_DEFAULT:
+            self.ai_default = True
+            self._fit(self.window_seen)
+            if save:
+                self._save(window_ai_default=True)         # beside the number, so an older version still starts
+            return AI_DEFAULT
         if isinstance(tokens, bool) or not isinstance(tokens, int) or not WINDOW_MIN <= tokens <= WINDOW_MAX:
             raise UserError(f"The window must be a whole number from {WINDOW_MIN:,} to {WINDOW_MAX:,} tokens.")
-        self.window = tokens
-        config.MODEL_WINDOW = ollama_client.MODEL_WINDOW = tokens
-        codectx4.NUM_CTX_MAX = max(16384, tokens)         # the same rule as in the gate
+        self.ai_default = False
+        self._fit(tokens)
         if save:
-            self._save(window=tokens)
+            self._save(window=tokens, window_ai_default=False)
         return tokens
+
+    def _fit(self, tokens: int) -> None:
+        """Sizes the gate's own text to the window. self.window is 0 while the size is not known; the gate then stays small."""
+        self.window, size, own = tokens, tokens or WINDOW_MIN, self.ai_default
+        config.MODEL_SEND_WINDOW = ollama_client.MODEL_SEND_WINDOW = not own
+        config.MODEL_WINDOW = ollama_client.MODEL_WINDOW = size
+        config.MODEL_NUM_CTX = min(BASE_NUM_CTX, size) if own else BASE_NUM_CTX
+        codectx4.NUM_CTX_MAX = size if own else max(16384, size)     # the same rule as in the gate; a size that isn't sent can't grow
+        followup.NUM_CTX_MAX = min(ATTEMPT_MAX, size) if own else ATTEMPT_MAX
+
+    def look_up_window(self, model: str | None = None, address: str | None = None, asked: int = 0) -> None:
+        """With "Default" on: finds out which window the AI has, before the gate picks. model None: an outside AI, whose size isn't known here.
+        asked: the size an app itself asks for."""
+        self.looked_s = 0.0
+        if not self.ai_default:
+            return
+        if model is None or asked:
+            return self._fit(asked or DEFAULT_WINDOW)
+        start = time.perf_counter()
+        size = ollama_client.model_window(model, address or config.OLLAMA_BASE_URL)
+        self.looked_s = time.perf_counter() - start        # the model is loaded here, not in the message
+        if model.removesuffix(":latest") == config.DEFAULT_MODEL.removesuffix(":latest"):
+            self.window_seen = size
+        self._fit(size)
 
     # -- which AI answers --------------------------------------------------
     def ai(self) -> dict[str, Any]:
@@ -492,6 +526,7 @@ class Engine:
         other = live_coding.shares_folder_with(self.db, project) if coding else None
         if other:
             raise UserError(f'The code of "{other}" is kept in the folder this project would use. Use another project for code.')
+        self.look_up_window(None if self.ai()["use"] == "api" else config.DEFAULT_MODEL)
         snap = self.snapshot(("Coding message: " if coding else "Message: ") + " ".join(text.split())[:80], project)
         try:
             out = self._coding(project, text) if coding else self._chat(project, text)
@@ -612,7 +647,7 @@ class Engine:
                 "seconds": round((tel.get("client_elapsed_ms") or 0) / 1000, 1), "project": project, "coding": coding, "older": older, "at": now(), "window": self.window,
                 "prompt_tokens": total, "counted": bool(tel.get("prompt_eval_count")), "used": used,
                 "reply_room": api.REPLY_LIMIT if outside and ai["host"] else config.MODEL_NUM_PREDICT, "reply_tokens": tel.get("eval_count"), "read_s": ns("prompt_eval_duration_ns"),
-                "load_s": ns("load_duration_ns"), "tokens_per_second": tel.get("tokens_per_second"), "done_reason": tel.get("done_reason")}
+                "load_s": round(ns("load_duration_ns") + self.looked_s, 1), "tokens_per_second": tel.get("tokens_per_second"), "done_reason": tel.get("done_reason")}
         (self.sent_dir / f"{exchange}.json").write_text(json.dumps({"info": info, "parts": parts}, ensure_ascii=False), encoding="utf-8")
         return {"info": info, "reply": reply}
 

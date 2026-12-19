@@ -79,7 +79,7 @@ messages. Counted: how often everything needed for the answer was sent. No model
 **Its settings:** Qwen4 35B-A3B at Q4_K_M in Ollama, thinking off, temperature 1, top-p 0.95, top-k 20 and replies of up to 6,144 tokens. [All settings, and the window in each test](RESULTS.md#the-qwen4-settings)
 
 **What the gate itself costs to run** is small: about 0.15 seconds per message, 50 to 60 MB of memory and 3 MB on disk for a chat of 500 messages. It uses no graphics memory. These stay the same
-whether the context window is set to 60,000 (the default), 100,000 or 200,000 tokens. The model is the heavy part: about 27 GB here with the 60,000 window.
+whether the context window is set to 60,000 (what the program starts with), 100,000 or 200,000 tokens. The model is the heavy part: about 27 GB here with the 60,000 window.
 [How this was measured](RESULTS.md#what-the-gate-costs-to-run)
 
 ## Recursion: letting the model repair its own work
@@ -162,7 +162,7 @@ C# files are built with .NET.
 - **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program), [its source files](windows/README.md)
 
 **From the source,** you need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
-download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
+download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also pick a smaller [context size](#context-size).
 The gate, the page and the C# builds have run on both Linux and Windows. macOS hasn't been tried.
 
 **In the browser,** with projects, undo, save files, coding mode and a view of what was sent:
@@ -190,6 +190,22 @@ python3 main.py --code --task my_shop --language python       # a new project in
 ```
 
 Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. Git ignores them.
+
+### Context size
+
+The context size, or window, is how much the model can hold at once. Pick it on the page under **Settings**:
+
+| Choice | What the model gets |
+| --- | --- |
+| **Default** | No size is sent. The model uses the one set in Ollama, and the gate fits its own text to it |
+| **60k, 100k, 200k** | The sizes we measured. The program starts with 60k |
+| **Your own size** | Any number from 8,192 to 1,048,576, typed in the box, such as `80000` or `80k` (81,920) |
+
+- **Check the size when you use Default.** If you never set one, Ollama picks it by your graphics memory. On our 16 GB card it picked 4,096, which is small: long replies can break off. The page shows the size after your next message.
+  To change it, use the context length in Ollama's settings, `OLLAMA_CONTEXT_LENGTH`, or `num_ctx` in a Modelfile.
+- **Your own AI apps** follow the same choice. With Default, a size the app asks for itself is kept.
+- **Without the page,** set `MODEL_WINDOW` in `config.py`. `MODEL_SEND_WINDOW = False` there does the same as Default; put Ollama's size in `MODEL_WINDOW` then, so the gate knows it.
+- **Default and the larger range are in the source only.** ContextGate.exe 1.11 doesn't have them yet. Its box takes 8,192 to 262,144.
 
 ## More
 

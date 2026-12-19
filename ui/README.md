@@ -18,7 +18,7 @@ The page only answers on the machine it runs on. If that is another computer, co
 - **Save files.** The page keeps one save file per project and writes it again after every step. The Save button makes an extra one, which is never
   overwritten. Open one under the three dots to put the project back as it was then, memory and code. They are in `data/saves/`.
 - **Facts to start with.** A new project can begin with one of the [context files](../baseline/README.md): general facts for a programming language, for work or for a science. A language you pick there is also the one its code is written in.
-- **Window size.** The setting applies to this program only.
+- **Context size.** 60k, 100k, 200k or your own number. **Default** sends no size, so the model uses the one set in Ollama. [More about it](../README.md#context-size). The setting applies to this program only.
 - **Which AI answers.** The local model (the default), or an outside AI with an OpenAI-style address: OpenAI, Google Gemini, OpenRouter or any
   other. The gate picks what to send in the same way for both.
 - **Your own AI apps.** They can go through the gate too, see [below](#your-own-ai-apps).
@@ -40,8 +40,8 @@ The page only answers on the machine it runs on. If that is another computer, co
 - **Don't use Gemini for coding here yet.** The gate sends two instruction messages in coding mode and Gemini loses the first, which says how to mark a file. Its code is
   then ignored. With the two joined into one it passed 34 of 35 hidden tests, but the page doesn't join them yet. Chat works.
 - One reply from an outside AI can use up to 16,384 tokens, and the page has no spending limit. Set one at the service.
-- Don't point "Another service" at Ollama: that address has no window setting, so Ollama picks its own. Use the local model for it.
-- The speeds shown next to the window sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
+- Don't point "Another service" at Ollama: that address has no window setting, and the gate can't see which size the model got. Use the local model for it, with Default if you want Ollama's own size.
+- The speeds shown next to the context sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
 - A message that is being answered can't be stopped, and an undo can't be redone.
 - Coding mode builds and runs model-written code as your own user, without a sandbox.
 

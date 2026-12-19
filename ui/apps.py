@@ -286,9 +286,10 @@ class Gateway:
                 sent[-1:-1] = [{"role": "user", "content": own[0]}, {"role": "assistant", "content": THINK.sub("", own[1])}]      # another chat came in between
             head = "\n\n".join(x for x in [*system, *(m["content"] for m in sent if m["role"] == "system")] if x.strip())         # one system message: Gemini loses the first of two
             out["messages"] = ([{"role": "system", "content": head}] if head else []) + [m for m in sent if m["role"] != "system"]
-            out["result"] = call.ask(out["messages"], e.window)
+            out["result"] = call.ask(out["messages"], None if e.ai_default else e.window)
             return out["result"]
 
+        e.look_up_window(None if call.service else call.body["model"], self.local, call.own_window())
         snap = tmp = None
         real = gate.send_chat
         try:
@@ -366,8 +367,14 @@ class Call:
         self.stream = bool(body.get("stream", kind == "ollama"))
         self.id, self.made = "chatcmpl-" + uuid.uuid4().hex, int(time.time())
 
-    def ask(self, messages: list[dict[str, Any]], window: int) -> dict[str, Any]:
-        """Sends the messages with the app's own settings, and passes the reply on while it comes in."""
+    def own_window(self) -> int:
+        """The window the app itself asks for, or 0. Only Ollama's own language has one."""
+        opts = self.body.get("options") if self.kind == "ollama" else None
+        n = opts.get("num_ctx") if isinstance(opts, dict) else None
+        return n if isinstance(n, int) and n > 0 else 0
+
+    def ask(self, messages: list[dict[str, Any]], window: int | None) -> dict[str, Any]:
+        """Sends the messages with the app's own settings, and passes the reply on while it comes in. window None: no size is added."""
         start = time.perf_counter()
         if self.service:
             address, body = self.gw.outside[self.service] + "/chat/completions", self.body | {"messages": messages}
@@ -391,7 +398,7 @@ class Call:
             tel["tokens_per_second"] = round(tel["eval_count"] / (tel["eval_duration_ns"] / 1e9), 2)
         return {"model": self.body["model"], "assistant_content": THINK.sub("", text), "assistant_thinking": "", "telemetry": tel, "raw_response": {}}
 
-    def _ollama(self, messages: list[dict[str, Any]], window: int) -> dict[str, Any]:
+    def _ollama(self, messages: list[dict[str, Any]], window: int | None) -> dict[str, Any]:
         """Ollama's own language, also for an app that speaks the other one: only there the window can be set. Without it Ollama may cut the text."""
         b = self.body
         if self.kind == "ollama":
@@ -406,6 +413,8 @@ class Call:
                 opts["stop"] = [b["stop"]] if isinstance(b["stop"], str) else b["stop"]
             if b.get("reasoning_effort"):
                 body["think"] = b["reasoning_effort"] != "none"
+        if window is None:                                     # "Default" on the page: the size set in Ollama, or the app's own
+            return body | {"messages": messages, "options": opts}
         need = sum(len(words(m.get("content"))) for m in messages) // 3 + max(int(opts.get("num_predict") or 0), config.MODEL_NUM_PREDICT)
         if b["model"].removesuffix(":latest") != config.DEFAULT_MODEL.removesuffix(":latest"):
             window = -(-need // 8192) * 8192
@@ -602,7 +611,7 @@ def make_handler(gw: Gateway) -> type[BaseHTTPRequestHandler]:
                     if service:
                         return False
                     try:                                        # the same messages; only the window is set, so Qwen isn't loaded again for a title
-                        call.ask(body["messages"], gw.e.window)
+                        call.ask(body["messages"], None if gw.e.ai_default else gw.e.window)
                         return True
                     except (Straight, RuntimeError, ValueError):
                         if self.begun:

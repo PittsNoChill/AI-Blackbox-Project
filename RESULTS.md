@@ -55,7 +55,15 @@ With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that 
   | Coding after 200,000 tokens | 204,800 | 278,528 to 290,816 |
   | 30-message coding session | 8,192 and 16,384 | 8,192 and 16,384 |
 
-- **The program itself** uses a window of 61,440 tokens unless you choose another one on the page.
+- **The program itself** uses a window of 61,440 tokens unless you choose another one on the page. [The choices](README.md#context-size)
+- **Default and a size of your own were tried with Qwen4 35B** on 2026-12-19, in eleven short messages on the page, through the app connection and in coding mode. This shows that the setting works, not how good the answers are:
+
+  | Choice on the page | Size the model really got | Answers |
+  | --- | --- | --- |
+  | Default, nothing set in Ollama | 4,096, picked by Ollama | 7 of 7 right, one of them code that built |
+  | Default, Ollama set to 32,768 | 32,768 | 2 of 2 right |
+  | Own size, 24k | 24,576 | 1 of 1 right |
+  | 60k | 61,440 | 1 of 1 right |
 
 ## What the gate costs to run
 

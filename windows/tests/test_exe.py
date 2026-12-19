@@ -20,7 +20,7 @@ class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/version": return self.out({"version": "0.0.0-standin"})
         if self.path == "/api/tags": return self.out({"models": [{"name": "bge-embed:latest"}, {"name": "standin:latest"}]})
-        self.out({"models": []})
+        self.out({"models": [{"name": "standin:latest", "context_length": 12288}] if self.path == "/api/ps" else []})
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); CALLS.append((self.path, body))
         self.out({"model": body.get("model"), "created_at": "2026-12-18T00:00:00Z", "message": {"role": "assistant", "content": MODE["reply"]}, "done": True, "done_reason": "stop",
@@ -95,6 +95,11 @@ try:
     check("a chat message works", "result" in j and not j.get("error"), str(j)[:160])
     check("  the model was picked from the installed ones", CALLS and CALLS[-1][1]["model"] == "standin:latest", CALLS[-1][1]["model"] if CALLS else "no call")
     check("  the context window is sent", CALLS and CALLS[-1][1].get("options", {}).get("num_ctx") == 61440, str(CALLS[-1][1].get("options")) if CALLS else "")
+    req("POST", port, "/api/window", {"window": 81920}, key); message(port, key, "The bed gets sun all day.")
+    check("  a size of your own is sent", CALLS[-1][1].get("options", {}).get("num_ctx") == 81920, str(CALLS[-1][1].get("options")))
+    req("POST", port, "/api/window", {"window": "default"}, key); j = message(port, key, "I water it in the evening.")
+    check("  with Default no size is sent, and the page knows the one in Ollama", "num_ctx" not in CALLS[-1][1]["options"] and j["result"]["info"]["window"] == 12288, str(CALLS[-1][1]["options"]))
+    req("POST", port, "/api/window", {"window": 61440}, key)
     message(port, key, "Which plant did I pick for the garden bed?")
     check("  the second message carries the first one", "tomatoes" in json.dumps(CALLS[-1][1]["messages"][:-1]))
     db = [str(x.relative_to(HOME)) for x in HOME.rglob("blackbox.db") if "snapshots" not in x.parts]
