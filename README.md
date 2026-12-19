@@ -66,6 +66,8 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 **The home computer** for the local model: an 8-core AMD Ryzen 7 8700F, 64 GB of memory and an NVIDIA RTX 5060 Ti with 16 GB, on Linux. [Full specs](RESULTS.md#the-test-computer)
 
+**Its settings:** Qwen4 35B-A3B at Q4_K_M in Ollama, thinking off, temperature 1, top-p 0.95, top-k 20 and replies of up to 6,144 tokens. [All settings, and the window in each test](RESULTS.md#the-qwen4-settings)
+
 **What the gate itself costs to run** is small: about 0.15 seconds per message, 50 to 60 MB of memory and 3 MB on disk for a chat of 500 messages. It uses no graphics memory. These stay the same
 whether the context window is set to 60,000 (the default), 100,000 or 200,000 tokens. The model is the heavy part: about 27 GB here with the 60,000 window.
 [How this was measured](RESULTS.md#what-the-gate-costs-to-run)

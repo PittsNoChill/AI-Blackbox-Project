@@ -30,6 +30,33 @@ Everything measured with the local model ran on one home computer:
 
 With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that is on the graphics card and the rest in regular memory, so a card with more memory will be faster.
 
+## The Qwen4 settings
+
+| Setting | Used in the tests | Recommended by Qwen with thinking off |
+| --- | --- | --- |
+| Model | Qwen4 35B-A3B, Q4_K_M, `qwen4:latest` in Ollama | |
+| Thinking | off, unless noted | |
+| Temperature | 1 | 0.7 |
+| Top-p | 0.95 | 0.80 |
+| Presence penalty | 0 | 1.5 |
+| Top-k | 20 | |
+| Min-p | 0 | |
+| Repeat penalty | 1, which means none | |
+| Longest reply | 6,144 tokens | |
+
+- **The sampling settings are Ollama's defaults for this model.** The gate doesn't change them. Qwen's [model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) recommends these values with thinking on, and the
+  ones in the last column with thinking off. Those haven't been tested here, so they might change the results of the local model either way.
+- **The context window** depends on the test. Full history always got a window large enough for everything, except in the small-window test, where not fitting is the point:
+
+  | Test | Window with the gate | Window with full history |
+  | --- | --- | --- |
+  | Coding after 60,000 tokens | 61,440 | 94,208 to 106,496 |
+  | Coding after 100,000 tokens | 102,400 | 147,456 to 159,744 |
+  | Coding after 200,000 tokens | 204,800 | 278,528 to 290,816 |
+  | 30-message coding session | 8,192 and 16,384 | 8,192 and 16,384 |
+
+- **The program itself** uses a window of 61,440 tokens unless you choose another one on the page.
+
 ## What the gate costs to run
 
 The gate works on the processor and uses no graphics memory. Measured on 2026-12-19 with the current version (`stage7_v8`) and no model, on a Windows 11 computer with Python 3.13.
