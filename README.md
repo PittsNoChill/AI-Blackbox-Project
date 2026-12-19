@@ -120,7 +120,7 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 - **Your data** stays in `%LOCALAPPDATA%\ContextGate`. A saved key is in `.config\context-gate` in your user folder.
 - **Windows may warn you** at the first start, because the file isn't signed. To check your download, run `Get-FileHash ContextGate.exe` in PowerShell. The SHA-256 is
   `5662ee8c333c388a7f4b36969b8ffc6df2611961060224573867b77896186efe`.
-- **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program)
+- **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program), [its source files](windows/README.md)
 
 **From the source,** you need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
 download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
@@ -149,6 +149,7 @@ Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. G
 
 - [CODE.md](CODE.md): how the code is laid out, the versions of the gate, and the checks.
 - [test_kit/](test_kit/README.md): see what the gate keeps of your own conversations.
+- [windows/](windows/README.md): the source files of the Windows program, and how to build it.
 
 ## License
 

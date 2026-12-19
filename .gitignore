@@ -22,3 +22,7 @@ obj/
 .env.*
 *.pem
 *.key
+
+# The built Windows program
+/windows/build/
+/windows/*.exe
