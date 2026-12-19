@@ -39,10 +39,12 @@ MIN_RELEVANCE_SCORE = 3.5
 # "stage7_v2"   = the above plus the v2 analyzer, selection and change-only lifecycle logging.
 # "stage7_v4"   = v2 plus coding memory: code dumps filed as references, decision items on coding turns.
 # "stage7_v5"   = v4 plus follow-up turns: a short follow-up keeps the rules of the request it follows, and a
-#                rejected attempt is shown once. The current version.
-# "stage7_v6"   = new, for chat: nothing is left out for not being recognized, and earlier turns stay in front of the model
-#                until the window is full. Coding turns stay on v5. Sends more text than v5, see the README.
-GATE_PROFILE = "stage7_v5"
+#                rejected attempt is shown once. Coding turns use this in v6 and v7 too.
+# "stage7_v6"   = for chat: nothing is left out for not being recognized, and earlier turns stay in front of the model
+#                until the window is full. Coding turns stay on v5. Sends the most text.
+# "stage7_v7"   = v6 with about a quarter of its text, for chat: the last exchange plus what is strong enough. Coding turns stay
+#                on v5. The current version.
+GATE_PROFILE = "stage7_v7"
 
 # Model call settings. Always sent explicitly, so Ollama's 4,096 default never applies.
 MODEL_NUM_CTX = 8192

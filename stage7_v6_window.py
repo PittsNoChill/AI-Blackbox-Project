@@ -1,5 +1,5 @@
 """
-Gate v6: keep by default, with a running window. This is GATE_PROFILE "stage7_v6". New: try it before relying on it.
+Gate v6: keep by default, with a running window. This is GATE_PROFILE "stage7_v6".
 
 Chat only: a coding message goes to the v5 selection unchanged. Fixed rules, no model.
 

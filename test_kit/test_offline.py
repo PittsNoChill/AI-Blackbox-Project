@@ -26,9 +26,11 @@ def no_network(*a, **k):
 urllib.request.urlopen = no_network
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
+import stage7_v5_followup  # noqa: E402
 
 gate, open_memory = kit.gate, kit.open_memory
 SELECTION = gate.select_and_build_context
+V5 = stage7_v5_followup.select_and_build_context       # an earlier version of the gate, which leaves more out
 WATCHED = [p for p in kit.ROOT.parent.glob("*.py")] + list(kit.LIVE_FILES)
 BEFORE = {p: kit.sha(p) for p in WATCHED}
 
@@ -61,6 +63,11 @@ def sent(memory: str, turns, question: str) -> tuple[str, dict]:
     return "\n".join(m["content"] for m in messages[:-1]), about
 
 
+def with_v5():
+    """The installed gate, as if GATE_PROFILE were "stage7_v5"."""
+    return mock.patch.object(gate, "select_and_build_context", V5)
+
+
 def flagged(messages) -> int:
     return sum(m["content"].count("CONFLICT FLAGGED") for m in messages if m["role"] == "system")
 
@@ -89,7 +96,7 @@ def through_gate(select, turns: list[str], prompt: str) -> tuple[list[dict], dic
 
 
 def gate_prompt(turns: list[str], prompt: str, scoped: bool = True):
-    messages, meta = through_gate(kit.v5.select_and_build_context if scoped else None, turns, prompt)
+    messages, meta = through_gate(kit.v5.select_and_build_context if scoped else V5, turns, prompt)
     return messages, meta.get("v5")
 
 
@@ -172,8 +179,8 @@ class Sessions(Base):
 
     def test_any_memory_can_be_used_to_talk(self):
         self.fill("shop", SHOP[:3])
-        for memory, found in (("gate", False), ("open", True)):
-            with self.model("Ok."):
+        for memory, found, version in (("gate", True, contextlib.nullcontext()), ("gate", False, with_v5()), ("open", True, contextlib.nullcontext())):
+            with version, self.model("Ok."):
                 self.kit("talk", "shop", "--memory", memory, typed=[SHOP[3][0]])
             self.assertEqual("30 days" in self.seen[0], found, memory)
         self.assertIs(gate.select_and_build_context, SELECTION)
@@ -209,11 +216,13 @@ class Compare(Base):
         self.fill("shop", SHOP)
         code, out = self.kit("compare", "shop", "--turns", "all")
         self.assertEqual(code, 0, out)
-        self.assertIn("left out: 'Correction: the return window is 30 days, starting this month.'", out)
         self.assertIn("| full | 3 | 4 of 4 |", out)
+        self.assertIn("| gate | 3 | 4 of 4 |", out)
         self.assertIn("| open | 3 | 4 of 4 |", out)
         self.assertIn("No model was called", out)
         self.assertEqual(len(list(kit.RUNS.rglob("*.sent.json"))), 9)
+        with with_v5():
+            self.assertIn("left out: 'Correction: the return window is 30 days, starting this month.'", self.kit("compare", "shop", "--turns", "all")[1])
 
     def test_full_is_the_conversation_as_it_was(self):
         messages, _ = kit.what_is_sent("full", exchanges(SHOP[:2]), "Next?")
@@ -229,7 +238,7 @@ class Compare(Base):
             return {"reply": "30 days." if "30 days" in json.dumps(messages) else "I don't know.", "prompt_tokens": 10,
                     "output_tokens": 2, "seconds": 1.0, "num_ctx": 8192}
 
-        with mock.patch.object(kit, "ask", ask), mock.patch.object(kit.random, "sample", lambda items, n: items[::-1]):
+        with mock.patch.object(kit, "ask", ask), mock.patch.object(kit.random, "sample", lambda items, n: items[::-1]), with_v5():
             code, out = self.kit("compare", "shop", "--memories", "gate,open", "--go", typed=["9", "1"])
         self.assertEqual(code, 0, out)
         before_the_pick = out.split("--- Reply 1 ---")[1].split("That was:")[0]
@@ -263,7 +272,9 @@ class Compare(Base):
 
 class OpenMemory(Base):
     def test_different_words_still_find_the_rule(self):
-        self.assertNotIn("30 days", sent("gate", SHOP[:3], SHOP[3][0])[0])
+        with with_v5():
+            self.assertNotIn("30 days", sent("gate", SHOP[:3], SHOP[3][0])[0])
+        self.assertIn("30 days", sent("gate", SHOP[:3], SHOP[3][0])[0])
         self.assertIn("30 days", sent("open", SHOP[:3], SHOP[3][0])[0])
 
     def test_the_subject_makes_no_difference(self):
@@ -301,7 +312,9 @@ class OpenMemory(Base):
             self.assertIn(first, text)
             self.assertEqual(text.lower().count(second.lower()), 1)              # said twice, sent once
             self.assertEqual((about["current"], about["missing"]), (2, []))
-            self.assertIn(second.upper(), sent("gate", [(first, "Ok."), (second.upper(), "Ok.")], "Anything?")[1]["missing"])
+            with with_v5():
+                self.assertIn(second.upper(), sent("gate", [(first, "Ok."), (second.upper(), "Ok.")], "Anything?")[1]["missing"])
+            self.assertEqual(sent("gate", [(first, "Ok."), (second.upper(), "Ok.")], "Anything?")[1]["missing"], [])
 
     def test_a_reply_that_repeats_a_corrected_value_is_left_out(self):
         turns = [("The budget cap is $5000 for this build.", "Understood, the budget cap is $5000 and I will plan around it."),
