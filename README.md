@@ -62,6 +62,30 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 **[All results](RESULTS.md):** every run, the weak spots, and the 470 questions by kind. [One line per question](results/longmemeval_470.csv) is there too.
 
+## Recursion: letting the model repair its own work
+
+Recursion here means that the model gets its own answer back and works on it again, round after round. This is research: none of it is switched on in the program yet.
+
+**How the gate led here.** With the gate, Opus passed every coding test and Gemini nearly every one, from the same prompts that Qwen4 35B on a home computer got. So the information
+was there, and what still failed was the local model itself. The gate also makes rounds affordable: one round took about 51 seconds, where a single answer with the full
+conversation took over four minutes.
+
+**What improved,** with Qwen4 35B:
+
+| Step | Before | After |
+| --- | --- | --- |
+| Two rounds of "check your files against every rule", hidden tests passed | 51 of 81 | **65 of 81** |
+| One rule per round, with a worked example first: stubborn faults fixed | 7 of 15, with a plain check | **11 of 15** |
+| The same rounds, hidden tests passed | 57 of 102 | **71 of 102** |
+
+- **The cause we found:** the model approves its own draft. It shortens a two-part rule to one part, or believes its code already does the rest.
+- **What helped:** it takes one rule, works out a case with real numbers where its code goes wrong, and only then changes the code. That fixed half of the two hardest faults, which
+  ordinary rounds had fixed 0 of 26 times.
+- **What didn't:** asking about all rules at once gave worse code, and changing parts of the model itself hasn't helped over two rounds yet.
+- **The goal** is a model that does this by itself, without being asked. So far only the way of asking has changed, and we pointed out which rule to look at.
+
+The tests are small, with one answer per starting point. The first row counts files that came without their file line, which the gate now accepts; without them it is 60. [Everything measured, and the limits](RESULTS.md#recursion-repeated-rounds-on-the-models-own-answer).
+
 ## Known limits
 
 - **Other words can be missed.** The gate matches words, not meaning. Ask about "sending something back" much later, and it may not find "the return window".

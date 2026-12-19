@@ -386,6 +386,85 @@ before it, using the first build of the fix.
 The rejected code in the small task already passed 6 of 8 tests, so the gain there is small. With thinking on, 1 of 3 runs passed everything. The
 gate now sends what is needed; the local model doesn't always use it well.
 
+## Recursion: repeated rounds on the model's own answer
+
+Recursion here means that the model gets its own answer back, with the prompt it came from, and works on it again. All tests ran on 2026-12-18 with Qwen4 35B, thinking off. None of it
+is built into the program.
+
+### How the gate led to this
+
+1. **It showed where the problem is.** Opus passed 35 of 35 and Gemini 34 of 35 from the prompts the gate makes. Qwen4 35B got about 60% from the same prompts, whether the conversation had 60,000,
+   100,000 or 200,000 tokens. The needed rules were in the prompt, so sending more text wouldn't help. What was left was how the model uses them.
+2. **It keeps the rules in view.** A follow-up such as "check your files" brings back the request, the rules that belong to it and the last attempt. Before that was built, 1 of 32 rule sentences came
+   along with a short follow-up; now all 32 do.
+3. **It makes rounds affordable.** A round is a question and a fix, about 10,000 tokens read for each. Together they took about 51 seconds. One answer with a full conversation of 100,000 tokens took 262 seconds.
+
+### Step 1: ordinary rounds
+
+Four tasks, three wordings each, 81 hidden tests. The model was told to check its files against every rule and every point of the request, and to send them again.
+
+| | First answer (baseline) | After one round | After two rounds |
+| --- | --- | --- | --- |
+| **Hidden tests passed** | 51 of 81 | 58 of 81 | **65 of 81** |
+| Counted strictly, without files that lack their file line | 51 | 54 | **60** |
+
+The gain per round is below the 8 tests that were set beforehand as the mark, so this alone was a lead and not a result.
+
+### Step 2: finding the cause
+
+No new runs: this came from saved answers.
+
+- **The model approves its own draft.** At least 66 of 77 failures were already in the draft it had been told to check. Over 72 answers it marked 227 points as good and 15 as a problem.
+- **It loses half of a rule.** When it puts a two-part rule in its own words, one part often disappears, and it then checks against what is left. In two rules, the result was wrong in 2 of 14 answers that wrote
+  the second part down, and in 14 of 18 that didn't.
+- **For the two hardest faults that isn't the reason.** There it writes the whole rule down and believes that its code already follows it. Gemini's only miss is one of these two.
+- **Ordinary rounds never fix those two:** 0 of 13 each. On easier parts of rules, one round fixed up to 13 of 13.
+
+### Step 3: one rule per round, with a worked example
+
+Fifteen saved answers, each with one of the five heaviest faults. In each round the model got one rule, word for word, and the part that went wrong. The marks were written down before the run.
+
+- **Plain check (baseline):** "Check whether your last file follows this part, and say why." Then it fixes the file.
+- **Worked example:** "Give one concrete case, with real values" where code that misses this part goes wrong, and what its own file gives there. Then it fixes the file.
+
+| Measure | Plain check (baseline) | Worked example | Mark |
+| --- | --- | --- | --- |
+| **Faults fixed** | 7 of 15 | **11 of 15** | 9 |
+| The same, when the whole hidden test for the rule has to pass | 5 of 15 | **11 of 15** | |
+| Fixed on the two hardest faults | 1 of 6 | **3 of 6** | 3 |
+| Answers that still build | 12 of 15 | **15 of 15** | 14 |
+| Answers that broke something that was right | 4 of 15 | **1 of 15** | 3 at most |
+| **Hidden tests passed, of 102** (57 before the round) | 54 | **71** | |
+
+| Fault | Plain check (baseline) | Worked example |
+| --- | --- | --- |
+| Stop early when too little is left (hardest) | 0 of 3 | **1 of 3** |
+| A later step that must also change earlier ones (hardest) | 1 of 3 | **2 of 3** |
+| One fixed order | 2 of 3 | 2 of 3 |
+| Names of two words read back correctly | 1 of 3 | **3 of 3** |
+| No ceiling, even at very large values | 3 of 3 | 3 of 3 |
+
+- **All marks were met.** In ordinary rounds, the same five faults were fixed 12 of 65 times. Those started from other drafts, so it isn't an exact comparison.
+- **Why it helps:** the example makes the model run its own code on numbers. It then finds faults that it talks itself out of when it only has to judge.
+
+### What didn't work
+
+| Try | Result | Compared with |
+| --- | --- | --- |
+| All rules at once, cut into parts, with a case for each part | 46 of 81, and 4 of 12 answers didn't build | 58 of 81, all built |
+| Changing the model: 40 of its parts that react to rules used more | 57 of 81 | 58 |
+| The same 40 used less, one round | 62 of 81, and only 3 of 31 rules broken | 58, and 13 of 33 |
+| The same 40 used less, two rounds | 50 of 81, and 3 of 12 answers didn't build | 65, all built |
+
+The parts are "experts": the model has 256 of them in each of its 40 layers and picks 8 for every word. They were changed only in a copy of the model.
+
+### What this shows, and what it doesn't
+
+- **The model can repair these faults over rounds.** The ability is there.
+- **A finished loop isn't shown.** We chose the rule and the part that went wrong. A real loop would have to go through every rule by itself.
+- **The model hasn't changed yet.** The goal is a model that does this without being asked. The tests now give pairs to work from: the same draft and the same fault, repaired in one answer and approved in another.
+- **It's a small test:** one answer per starting point, five faults, three tasks. The lead of the worked example over the plain check is likely, not certain.
+
 ## Known limits in detail
 
 - **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none with a model in chat. On the 470 public questions
