@@ -14,6 +14,9 @@ In a project without code, the only difference from v7 is point 1. The rest is a
 4. Code is the code channel's job (live_coding.py). On a coding turn a message that is mostly pasted code is sent without the code: only what
    the user wrote around it. An AI reply in a code project is shown without its code blocks. Names such as ItemStack are searched as their words too, and words that are in all C# don't count.
 5. What a build or a test printed never enters the memory.
+
+v2: facts a project started with (baseline.py) are added after all this, in a place of their own. A project without such facts
+gets exactly what v1 sent.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ import re
 import time
 from typing import Any
 
+import baseline
 import context_gate as cg
 import stage6_6_experimental_selection as sel_v1
 import stage7_experimental_selection as sel_v2
@@ -30,7 +34,7 @@ import stage7_v6_window as v6
 import stage7_v7_light as v7
 from stage7_v6_window import CODE_BLOCK_RE, estimate
 
-V8_VERSION = "stage7.v8_one.v1"
+V8_VERSION = "stage7.v8_one.v2"
 HOUSE_RE = re.compile(r"\b(?:house|project|ground|session) rules?\b|\brules? for (?:this|the whole) (?:session|project)\b", re.I)
 STANDING_MAX_RULES = 5
 STANDING_MAX_TOKENS = 400
@@ -105,7 +109,8 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
             e.setdefault("user", r)
         elif r["origin"] == "model":
             e.setdefault("reply", _without_code(r) if coding or has_code else r)
-    usable = [r for r in v6.still_usable(task_records) if r.get("info_type") != "tool_output"]
+    general = [r for r in task_records if baseline.is_baseline(r)]
+    usable = [r for r in v6.still_usable(task_records) if r.get("info_type") != "tool_output" and not baseline.is_baseline(r)]
     pool = [r for r in usable if r["exchange_id"] != exclude_exchange_id and r["original_content"].strip()]
     newer = v6._clear_corrections(usable)
     standing = standing_rules(pool, newer)
@@ -115,7 +120,8 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
         # The same text twice (a request sent again, code and all) goes out once: what is in the prompt already, or else the newest copy.
         newest = {_plain(r["original_content"]): r["record_id"] for r in pool}
         pool = [r for r in pool if newest[_plain(r["original_content"])] == r["record_id"] and _plain(r["original_content"]) != _plain(user_prompt)]
-    mix = v7.Mix(pool, code_query("\n\n".join([user_prompt] + [r["original_content"] for r in followed])) if coding else user_prompt)
+    query = code_query("\n\n".join([user_prompt] + [r["original_content"] for r in followed])) if coding else user_prompt
+    mix = v7.Mix(pool, query)
     # A whole new request stands on its own; what was said just before it can still be picked.
     kept = [] if coding and not v5.is_short(user_prompt) else v7._last_exchanges(by_exchange, exclude_exchange_id)
     picker = v7.Picker(mix, newer, kept, user_prompt)
@@ -133,6 +139,13 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
     if items or kept:
         memory = "\n".join(["", "", "=== FROM MEMORY ==="] + [v6._line(i) for i in items]) if items else ""
         messages.append({"role": "system", "content": v7.SYSTEM_TEXT + memory})
+    facts = baseline.facts(general, query, newer) if general else []
+    if facts:
+        text = baseline.FACTS_TEXT + "\n".join("- " + baseline.shown(r["original_content"]) for r in facts)
+        if messages:
+            messages[0]["content"] += "\n\n" + text
+        else:
+            messages.append({"role": "system", "content": text})
     messages += [{"role": "user" if r["origin"] == "user" else "assistant", "content": r["original_content"]} for r in kept]
     messages.append({"role": "user", "content": user_prompt})
     store.mark_records_accessed([i["record_id"] for i in items])
@@ -149,6 +162,7 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
         "stale_echo_details": [], "query_tokens": sorted(mix.query), "raw_candidate_tokens_est": raw,
         "raw_selected_tokens_est": sum(i["original_tokens_est"] for i in items), "delivered_context_tokens_est": added,
         "context_reduction_pct": round((1 - min(1.0, request / raw)) * 100, 1) if raw else 0.0, "cache_hits": 0, "cache_misses": 0,
-        "v8": {"version": V8_VERSION, "coding": coding, "follow_up": len(followed), "added_tokens": added, "request_tokens": request, "kept_exchanges": len(kept) // 2},
+        "v8": {"version": V8_VERSION, "coding": coding, "follow_up": len(followed), "added_tokens": added, "request_tokens": request, "kept_exchanges": len(kept) // 2,
+               **({"facts": [r["record_id"] for r in facts]} if general else {})},
     }
     return {"reasoning_messages": messages, "selected_items": items, "historical_superseded_items": [], "excluded_records": [], "gate_meta": meta}

@@ -40,6 +40,12 @@ REFERENCE_TYPE = "reference"
 FENCE_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
 CODING_TURN_RE = re.compile(
     r"```|\b[\w./-]+\.cs\b|\bpublic\s+(?:static\s+|sealed\s+|abstract\s+|readonly\s+)*(?:class|struct|enum|interface|record)\b")
+# The other languages of code_languages.py. A product such as Node.js is not a file.
+OTHER_CODE_RE = re.compile(
+    r"(?i:(?<![\w.])(?!(?:node|vue|next|nuxt|nest|three|react|express|discord|chart|d3|p5|alpine|ember|backbone|moment|day|socket\.io)\.js\b)"
+    r"[\w./-]*\w[\w-]+\.(?:py|js|mjs|ts|mts|java|cpp|hpp|h)\b(?!\.\w))"
+    r"|^[ \t]*(?:async[ \t]+)?def[ \t]+\w+\(|^[ \t]*#include[ \t]*[<\"]|^[ \t]*export[ \t]+(?:default[ \t]+)?(?:async[ \t]+)?(?:function|class|const|interface|type)[ \t]+\w",
+    re.M)
 DECISION_CUES = (
     r"\brules?\b", r"\bdecided\b", r"\bdecision\b(?! log)", r"\balways\b", r"\bnever\b", r"\bmust\b", r"\bdon'?t\b",
     r"\bdo not\b", r"\bonly\b", r"\bcounts? as\b", r"\bfrom now on\b", r"\bkeep in mind\b", r"\bhow we\b",
@@ -65,7 +71,7 @@ def is_reference(text: str) -> bool:
 
 
 def is_coding_turn(prompt: str) -> bool:
-    return bool(CODING_TURN_RE.search(prompt))
+    return bool(CODING_TURN_RE.search(prompt) or OTHER_CODE_RE.search(prompt))
 
 
 def words(text: str) -> set[str]:
@@ -83,6 +89,7 @@ def words(text: str) -> set[str]:
 # ----------------------------------------------------------------------------------------------------------
 
 def analyze_incoming_message_v4(content: str, origin: str, active_same_task_records: list[dict[str, Any]]) -> dict[str, Any]:
+    active_same_task_records = [r for r in active_same_task_records if not str(r.get("source", "")).startswith("baseline:")]     # general facts, see baseline.py
     others = [r for r in active_same_task_records if r.get("info_type") != REFERENCE_TYPE]
     if origin != "user" or not is_reference(content):
         res = analyze_incoming_message_v2(content, origin, others)

@@ -86,9 +86,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--code",
         action="store_true",
-        help="Open the live coding session (C#, staged, built and approved per turn; live_coding.py) "
+        help="Open the live coding session (staged, checked and approved per turn; live_coding.py) "
              "for --task on the live database. Needs an explicit --task.",
     )
+    parser.add_argument("--language", choices=("csharp", "cpp", "java", "javascript", "python", "typescript"),
+                        help="With --code: the language of a new project (default: csharp).")
     return parser.parse_args()
 
 
@@ -239,7 +241,7 @@ def main() -> int:
             return 2
         from live_coding import CodingSession, interactive
         try:
-            session = CodingSession(args.task)
+            session = CodingSession(args.task, language=args.language)
         except ValueError as exc:                # the task's name can't have a code folder of its own
             print(f"Error: {exc}", file=sys.stderr)
             return 2

@@ -1,110 +1,156 @@
 # Context file: TypeScript. Facts that also hold in JavaScript are in javascript.txt, which is loaded with this one.
 # One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# A line that starts with ~ holds words people use for the problem. They help to find the fact and are never sent to the AI.
 # Check it after every edit: python3 baseline.py check baseline/typescript.txt
 # priority: 0.44
 
 # --- What types are ---
 
 TypeScript types vanish when the code runs. Data from JSON or fetch is unchecked: as User is a promise to the compiler, so test the fields yourself or use a schema library such as zod.
+~ API server response JSON fetch wrong type runtime number string actually interface lies
 
 any switches type checking off and spreads. unknown also accepts everything, but asks for a check such as typeof before use.
+~ difference unknown any when use safer
 
 Types fit by shape: an object with the right fields matches an interface even when its class is unrelated. Two classes with the same fields are interchangeable, unless one has private or protected members.
+~ class interface compatible same
 
 interface describes objects and can be extended or declared twice and merged. type also names unions, tuples and function types.
+~ difference type interface which use better when
 
 A union accepts either side: string | number. Literal unions such as "easy" | "hard" restrict text to a few choices and replace most enums.
+~ allow certain fixed words values choices easy medium hard typo string allowed options level difficulty
 
 # --- Narrowing ---
 
 Object is possibly null or undefined, TS18047, TS18048 or TS2532: test with if (x), use x?.name, or supply a fallback with x ?? value. x!.name silences the compiler and can crash.
+~ null undefined getElementById canvas querySelector element possibly
 
 typeof x === "string", x instanceof Date, "name" in x and Array.isArray(x) narrow a union inside the if block.
+~ check type string number either
 
 A discriminated union has a shared literal field such as kind: switch (shape.kind) narrows each case to the right member.
+~ kind shape state different
 
 Put const left: never = shape; in the default case of a switch. The compiler then reports every union member that lacks a case.
+~ switch case missing forget forgot new added kind warn remind every handled monster
 
 A type guard is a function returning x is User. After if (isUser(x)) the compiler treats x as User.
+~ check function own type isUser
 
 Narrowing is lost inside callbacks for a let variable that changes later. Copy the value to a const first.
+~ callback checked still possibly undefined
 
 A catch variable is unknown in strict mode. Use if (err instanceof Error) before reading err.message.
+~ catch error err message unknown type print
 
 # --- Functions and objects ---
 
 An optional property age?: number may be missing or undefined. Read it with user.age ?? 0. A parameter written x?: number works the same way.
+~ optional field missing leave out left phone email not everyone some without maybe
 
 Object literal may only specify known properties, TS2353 (TS2561 when it suggests a name), appears for an extra or misspelled field in a literal. Check the spelling or add the field to the type.
+~ extra field excess property typo not known error object
 
 Property does not exist on type, TS2339 (TS2551 when it suggests a name), means the type lacks that field: check the spelling, add it to the interface, or narrow the union first.
+~ property exist type score player window empty object add
 
 Argument of type X is not assignable to parameter of type Y, TS2345, names both types. Read the last line of the message: it says which field differs.
+~ assignable parameter wrong string number passing
 
 TS7006, parameter implicitly has an any type, appears when a function parameter lacks a type in strict mode. Callbacks passed to map or filter get theirs from the array.
+~ parameter argument implicitly any type function red renamed converted js
 
 A function type is written (a: number, b: number) => number. void as a return type means the caller ignores the result.
+~ callback parameter type function pass
 
 Overloads list several signatures above one implementation. A union parameter is simpler when the return type stays the same.
+~ same function different arguments
 
 # --- Literals and const ---
 
 const level = "easy" has type "easy", while let level = "easy" widens to string. as const keeps literals and makes an object or array readonly.
+~ literal string assignable widened const
 
 satisfies checks a value against a type and keeps its exact type: const colors = { red: "#f00" } satisfies Record<string, string>.
+~ config exact check colors
 
 const sizes = ["s", "m", "l"] as const; type Size = (typeof sizes)[number]; derives the union "s" | "m" | "l" from the list.
+~ list array values derive type union from same twice write repeat
 
 typeof value in a type position takes the type of an existing value, and keyof T gives the union of its keys.
+~ type from object existing
 
 # --- Generics and helper types ---
 
 Generics link input and output: function first<T>(items: T[]): T | undefined. The compiler fills in T from the argument.
+~ generic any type same return function reuse
 
 <T extends { id: string }> limits a generic to types that have an id. <K extends keyof T> makes obj[key] safe.
+~ read any field property object key name getter function right type returned generic getField
 
 Partial<T> makes every field optional, Required<T> the opposite, Readonly<T> blocks assignment, Pick<T, "a"> keeps fields and Omit<T, "a"> drops them.
+~ update some fields optional copy helper
 
 Record<string, number> is an object used as a dictionary. Indexing gives number even for missing keys, unless noUncheckedIndexedAccess is on.
+~ dictionary map key lookup
 
 ReturnType<typeof load> is what a function returns, and Awaited<ReturnType<typeof load>> what its promise resolves to.
+~ result of function type promise
 
 Element implicitly has an any type because the index type is string, TS7053: declare the key as keyof typeof obj, or give the object a Record type.
+~ string key index lookup prices name object bracket implicitly any expression
 
 Object.keys(obj) returns string[], since objects may hold extra keys. Cast it when you know better: Object.keys(obj) as (keyof typeof obj)[].
+~ keys strings loop over object string array key type
 
 A tuple has fixed positions: [string, number]. A function returning two values gives a tuple when its return type says so; otherwise it becomes an array of the union.
+~ pair two values return array fixed
 
 filter(Boolean) kept undefined in the element type before TypeScript 5.5 and still does. Write filter(x => x !== undefined), which narrows from 5.5 on.
+~ filter undefined null removed still array type empty values
 
 # --- Classes ---
 
 private is checked by the compiler alone and is still reachable at run time. #name is private in JavaScript itself.
+~ private hidden access
 
 TS2564, property has no initializer: assign it in the constructor, give it a default, or write name!: string when it is set elsewhere.
+~ property initializer definitely assigned constructor class name later set
 
 readonly blocks assignment after the constructor. readonly string[] is an array whose push and sort are hidden from the compiler.
+~ prevent change constant array
 
 implements checks that a class has the members of an interface and adds nothing by itself. abstract classes can hold code and block new.
+~ interface class abstract
 
 # --- Enums ---
 
 A string enum, enum Dir { Up = "up" }, prints readable values; a numeric one counts from 0. Node.js refuses enums when it runs TypeScript files directly.
+~ enum node constants
 
 # --- Modules and setup ---
 
 import type { User } from "./user.ts" brings in a type that vanishes at run time. Node.js needs it for types, because it strips the types and keeps the imports.
+~ import type only erased module
 
 Node.js 22.18 and newer run .ts files directly by stripping types, unchecked. tsc --noEmit does the checking.
+~ run execute ts file directly without compile build ts-node start script quickly
 
 strict in tsconfig turns on strictNullChecks, noImplicitAny and others, and is the default from TypeScript 6.0. Start new projects with it, since adding it later brings many errors at once.
+~ setting config compiler options turn on
 
 TS7016, could not find a declaration file for a module, means a JavaScript package lacks types: npm install -D @types/name, or declare it in a d.ts file.
+~ declaration types package library module npm installed implicitly any missing
 
 Cannot find name process or require, TS2580 or TS2591: npm install -D @types/node. From TypeScript 6.0 also add "types": ["node"] to compilerOptions in tsconfig, because types is empty by default.
+~ process env require node types name find
 
 TS2307, cannot find module, means the path is wrong or the package is missing. With nodenext, relative imports need the ending, such as "./cart.js"; leaving it out gives TS2834 or TS2835.
+~ module import path find
 
 // @ts-expect-error hides the next line's error and complains once the error is gone, which makes it better than @ts-ignore.
+~ ignore hide suppress error line
 
 A d.ts file holds types alone, for code written elsewhere. declare global { interface Window { app: App } } adds a field to window; the file needs an import or export.
+~ global window declare

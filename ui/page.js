@@ -65,7 +65,7 @@ const drafts = {}, coding = () => keep.get("code:" + project) === "1";
 function mode(code) {
   if (code !== undefined) keep.set("code:" + project, code ? "1" : "0");
   $("mode-chat").setAttribute("aria-pressed", !coding()); $("mode-code").setAttribute("aria-pressed", coding());
-  $("mode-note").textContent = coding() ? "C# files in the reply are built, then wait for your OK." : ""; $("text").placeholder = project ? (coding() ? "Describe the code you want" : `Write to ${project}`) : "Add a project first";
+  $("mode-note").textContent = coding() ? (p => p ? `${p.language} files in the reply are ${p.checked}, then wait for your OK.` : "")(state?.projects.find(p => p.name === project)) : ""; $("text").placeholder = project ? (coding() ? "Describe the code you want" : `Write to ${project}`) : "Add a project first";
 }
 
 // ---- a reply as readable text. Everything is added as plain text, so nothing in a reply can run or load
@@ -179,7 +179,7 @@ function showDecision(w) {
   for (const line of w.diff.split("\n")) diff.append(el("span", { className: /^\+(?!\+\+)/.test(line) ? "add" : /^-(?!--)/.test(line) ? "del" : "", textContent: line + "\n" }));
   const decide = v => guard(async () => { for (const x of box.querySelectorAll("button")) x.disabled = true; let d; try { d = await api("/api/decide", { approve: v }); } finally { await refresh(); } await history(); say(d.decision === "applied" ? "The files were written to the project." : "The files were not used."); });
   box.replaceChildren(el("strong", { textContent: `${many(n, "file waits", "files wait")} for your OK${w.project === project ? "" : ` in ${w.project}`}` }),
-    el("p", {}, [...w.files, ...w.deletes.map(d => d + " (delete)")].join(", "), ...(b ? [el("br"), el("span", { className: b.ok && !broken ? "ok" : "bad", textContent: b.ok ? "It builds." + (broken ? (t.built ? " Your tests did not finish: " : " Your tests do not build: ") + t.errors.slice(0, 3).join(" | ") : t ? ` Your tests: ${t.passed} of ${t.total} passed.` : "") : "It does not build: " + b.errors.slice(0, 3).join(" | ") })] : [])),
+    el("p", {}, [...w.files, ...w.deletes.map(d => d + " (delete)")].join(", "), ...(b ? [el("br"), el("span", { className: b.checked === false ? "meta" : b.ok && !broken ? "ok" : "bad", textContent: b.checked === false ? `Not checked: ${b.note || "no files"}` : b.ok ? (b.label || "It builds.") + (broken ? (t.built ? " Your tests did not finish: " : " Your tests do not build: ") + t.errors.slice(0, 3).join(" | ") : t ? ` Your tests: ${t.passed} of ${t.total} passed.` : "") : (b.label && b.label !== "It builds." ? "It has errors: " : "It does not build: ") + b.errors.slice(0, 3).join(" | ") })] : [])),
     el("div", { className: "row" }, el("button", { type: "button", className: "main", textContent: "Approve and write files", onclick: decide(true) }), el("button", { type: "button", textContent: "Reject", onclick: decide(false) })),
     el("details", {}, el("summary", { textContent: "Show the changes" }), diff));
 }

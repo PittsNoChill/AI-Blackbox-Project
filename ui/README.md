@@ -12,12 +12,12 @@ The page only answers on the machine it runs on. If that is another computer, co
 
 ## What it does
 
-- **Chat and coding.** Talk through the gate, per project. In coding mode the reply's C# files are built and wait for your approval.
+- **Chat and coding.** Talk through the gate, per project. In coding mode the reply's files are checked and wait for your approval, in one of [six languages](../README.md#coding-languages).
 - **What was sent.** After each message you see how full the window is, and the exact text the model got.
 - **Undo and clear.** A snapshot is taken before every message and before clearing a project. The last 50 are kept, and Undo goes back one step.
 - **Save files.** The page keeps one save file per project and writes it again after every step. The Save button makes an extra one, which is never
   overwritten. Open one under the three dots to put the project back as it was then, memory and code. They are in `data/saves/`.
-- **Facts to start with.** A new project can begin with one of the [context files](../baseline/README.md): general facts for a programming language, for work or for a science.
+- **Facts to start with.** A new project can begin with one of the [context files](../baseline/README.md): general facts for a programming language, for work or for a science. A language you pick there is also the one its code is written in.
 - **Window size.** The setting applies to this program only.
 - **Which AI answers.** The local model (the default), or an outside AI with an OpenAI-style address: OpenAI, Google Gemini, OpenRouter or any
   other. The gate picks what to send in the same way for both.
@@ -43,7 +43,7 @@ The page only answers on the machine it runs on. If that is another computer, co
 - Don't point "Another service" at Ollama: that address has no window setting, so Ollama picks its own. Use the local model for it.
 - The speeds shown next to the window sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
 - A message that is being answered can't be stopped, and an undo can't be redone.
-- Coding mode builds and runs model-written C# as your own user, without a sandbox.
+- Coding mode builds and runs model-written code as your own user, without a sandbox.
 
 ## Your own AI apps
 

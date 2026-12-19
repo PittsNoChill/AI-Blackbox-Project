@@ -1,144 +1,205 @@
 # Context file: JavaScript. TypeScript projects use it too.
 # One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# A line that starts with ~ holds words people use for the problem. They help to find the fact and are never sent to the AI.
 # Check it after every edit: python3 baseline.py check baseline/javascript.txt
 # priority: 0.44
 
 # --- Numbers and math ---
 
 Every JavaScript number is a double, so 0.1 + 0.2 === 0.3 is false. Compare with Math.abs(a - b) < 1e-9 (a larger margin for big numbers), or count money in whole cents.
+~ 0.30000000000000004 decimals cents money price total sum rounding adding
 
 Whole numbers are exact up to Number.MAX_SAFE_INTEGER, about 9 quadrillion. Beyond it, use BigInt: 10n ** 20n.
+~ big large id number wrong last digits
 
 Dividing whole numbers keeps the fraction: 7 / 2 is 3.5. Math.floor rounds down, Math.trunc cuts toward zero, Math.ceil rounds up.
+~ round down integer average division
 
 Math.round(2.5) is 3 and Math.round(-2.5) is -2, since halves go up. toFixed(2) returns text with two decimals, so Number(x.toFixed(2)) makes it a number again.
+~ two decimals price round money display receipt
 
 The % operator (remainder) keeps the sign of the left number, so -1 % 5 is -1. To wrap an index around, use ((i % n) + n) % n.
+~ wrap around negative carousel previous next slide index
 
 Math.floor(Math.random() * 6) + 1 rolls a die from 1 to 6. Math.random() returns 0 up to, but below, 1 and has a hidden seed.
+~ dice die roll random number between lottery pick shuffle
 
 NaN is unequal to everything, itself included. Test with Number.isNaN(x). typeof NaN is "number".
+~ not a number calculation check
 
 # --- Text ---
 
 Template literals use backticks: `${name} scored ${score}` puts values in text and may span several lines.
+~ text variable inside string insert backticks quotes
 
 "5" + 1 gives "51" because + joins text, while "5" - 1 gives 4. Convert first with Number(text).
+~ add plus sum input box form typed field glued together 23 instead concatenates calculator text string prompt value
 
 Number("abc") gives NaN and Number("") gives 0. parseInt("12px", 10) reads 12 and stops at the first other character. Check input with Number.isNaN.
+~ typed text valid check number form input letters
 
 toLocaleString() formats numbers by region: (1234.5).toLocaleString("en-US") gives 1,234.5. Intl.NumberFormat handles currencies.
+~ currency euro dollar thousands format commas
 
 Strings are immutable: trim, toUpperCase, slice and replace hand back new text. replace swaps the first match; replaceAll swaps every one.
+~ unchanged does nothing replace all first every uppercase
 
 names.join(", ") turns an array into one line of text, and line.split(",") cuts text into an array.
+~ comma separated list text split words
 
 # --- Equality and missing values ---
 
 Use === to compare value and type. == converts first, so 0 == "" and null == undefined are true.
+~ double triple equals difference compare type
 
 Objects and arrays compare by reference: [1] === [1] is false and {} === {} is false. Compare field by field, or JSON.stringify for simple data.
+~ two arrays same equal identical false contents lists match compare
 
 Falsy values are false, 0, "", null, undefined and NaN. An empty array [] and an empty object {} are truthy; test items.length === 0.
+~ empty array check if true cart list nothing length
 
 a ?? b supplies a fallback for null or undefined. a || b also replaces 0 and "", a common bug with counts and empty text.
+~ default zero 0 volume setting replaced ignored mute instead fallback value
 
 obj?.name gives undefined when obj is null or undefined, and list?.[0] and fn?.() work the same way.
+~ optional chaining missing nested maybe
 
 TypeError: Cannot read properties of undefined means the thing before the dot is missing. Check that the data has loaded and the name is spelled right, or use ?.
+~ undefined properties reading crash null data not loaded error
 
 typeof null is "object", an old mistake in the language. Array.isArray(x) recognises arrays, for which typeof also says "object".
+~ array object check kind
 
 # --- Arrays ---
 
 sort() compares as text by default, so [10, 9, 1].sort() gives [1, 10, 9]. Pass (a, b) => a - b for numbers, b - a for highest first.
+~ numbers order sort wrong weird high scores ascending descending 100 20
 
 sort, reverse and splice change the array itself. toSorted, toReversed and toSpliced return a new one; [...items].sort() works everywhere.
+~ original changed mutates copy sorted
 
 map returns a new array of the same length, filter keeps matches, find returns the first match or undefined, some and every answer yes or no.
+~ transform search list lookup filter
 
 reduce folds an array into one value: items.reduce((sum, i) => sum + i.price, 0). Leave out the start value and an empty array throws TypeError.
+~ sum total add up cart
 
 Removing with splice inside a loop skips elements. Use items = items.filter(x => x.alive), or loop backwards.
+~ loop remove delete skips some survive stay left bullets enemies every other
 
 forEach ignores await and has no break. Use for (const x of items), which allows await, break and continue.
+~ wait order async loop one after another upload finish before done
 
 for (const x of items) walks values. for (const k in obj) walks keys as text and is meant for objects; on arrays it gives "0", "1" and so on.
+~ loop object keys index string
 
 An index past the end gives undefined and raises nothing. items.at(-1) is the last element.
+~ last element out of range
 
 new Array(3).fill([]) puts the same inner array in every slot. Array.from({ length: 3 }, () => []) makes separate rows for a grid.
+~ grid board matrix row rows changes every cell
 
 includes(x) tests whether an array holds a value, and indexOf(x) gives its place or -1. Both compare objects by reference; use some() for objects.
+~ contains find position exists already
 
 # --- Objects, Map, Set ---
 
 b = a shares one object. { ...a } and [...a] copy the top level; structuredClone(a) also copies nested data, but throws on functions and turns class objects into plain ones without methods.
+~ copy clone duplicate original changes too backup object spread settings both
 
 Object.keys, Object.values and Object.entries turn an object into arrays: for (const [key, value] of Object.entries(obj)).
+~ loop object entries count properties
 
 Map keeps any type of key and the insertion order, with get, set, has, delete and size. Object keys become strings.
+~ dictionary key count size
 
 new Set(items) stores each value once: [...new Set(items)] removes duplicates from an array of numbers or text.
+~ duplicates unique remove twice same once double tags repeated list
 
 Destructuring picks fields: const { name, age = 0 } = user; const [first, ...rest] = list. The default applies to undefined, while null stays null.
+~ unpack fields parameters
 
 Object.freeze(obj) blocks changes at the top level. const stops a variable from being assigned again, while its object can still change.
+~ const constant change allowed readonly
 
 # --- Functions and this ---
 
 let and const live in their block; var lives in the whole function. Callbacks made in a loop with var all see the last value, with let each has its own.
+~ loop var buttons alert every same last number callback timeout click shows i
 
 A method passed as a callback loses this: button.onclick = cart.add fails. Use () => cart.add(item), or cart.add.bind(cart).
+~ this undefined click handler button event listener class lost works myself
 
 Arrow functions take this from around them, which suits callbacks. As methods on an object literal they miss the object; use method() { } there.
+~ this undefined object method
 
 An arrow function with braces needs return: x => { return x * 2; }. To return an object in short form, wrap it: () => ({ id: 1 }).
+~ undefined returns nothing map curly
 
 setTimeout(fn, 1000) runs fn once after a second, setInterval repeats it until clearInterval(id). Pass the function itself, fn, since fn() runs it at once.
+~ delay wait timer repeat stop immediately once seconds countdown
 
 Default parameters are created on every call, so function add(x, list = []) gets a fresh array each time.
+~ default argument list old
 
 Private class fields start with #: #items = []; they are reachable inside the class body, and using one elsewhere is a syntax error.
+~ hide private hidden class
 
 # --- Async ---
 
 An async function returns a Promise. Use await to get the value: const data = await load(); a missing await shows up as [object Promise].
+~ object Promise pending shows instead prints value result data text
 
 Run several promises together with await Promise.all([a(), b()]); it rejects at the first failure. Promise.allSettled waits for all and reports each one.
+~ parallel several requests same time wait all faster
 
 fetch resolves even for 404 and 500. Check response.ok, then read the body with await response.json().
+~ 404 500 not found catch error request server status missing page api json
 
 try and catch around await handles rejected promises. A promise whose error is left unhandled ends a Node.js program.
+~ error handle unhandled rejection crash
 
 Synchronous code runs to the end first, then promise callbacks, then timers. setTimeout(fn, 0) therefore runs after the current code has finished.
+~ order runs first last timeout zero
 
 # --- Modules, files, JSON ---
 
 export function f and import { f } from "./file.js" need the same name in braces. export default is imported under any name, braces left out.
+~ import named default curly undefined
 
 "Cannot use import statement outside a module" goes away with "type": "module" in package.json, or type="module" on the script tag.
+~ import module error node script SyntaxError
 
 In ES modules of Node.js, require and __dirname are undefined. Use import, and import.meta.dirname or new URL("./data.json", import.meta.url).
+~ require is not defined dirname node
 
 In Node.js, import { readFile, writeFile } from "node:fs/promises"; then await readFile(path, "utf8") gives text. Leave out "utf8" and it gives a Buffer.
+~ read write file text disk
 
 JSON.stringify(data, null, 2) makes readable JSON and JSON.parse(text) reads it. Functions and undefined are dropped, dates become text, Map becomes {}.
+~ convert object text string parse
 
 # --- Dates and the page ---
 
 Months in Date start at 0: new Date(2026, 0, 15) is 15 January. getDate() is the day of the month and getDay() the weekday, with Sunday as 0.
+~ date month wrong off by one birthday calendar december january shows weekday
 
 new Date("2026-01-15") is read as UTC and new Date("2026-01-15T00:00") as local time, so the first can show the day before in America.
+~ date day before timezone wrong
 
 document.querySelector returns null when the element is missing or the script runs before the page is ready. Use defer or type="module" on the script tag.
+~ null element button page addEventListener id script loaded head finds nothing html
 
 textContent inserts plain text safely. innerHTML reads HTML, so text typed by a user can run scripts there (XSS).
+~ html user text comment safe security script
 
 localStorage keeps text: save with localStorage.setItem("save", JSON.stringify(data)) and read with JSON.parse(localStorage.getItem("save")), which gives null when missing.
+~ save store browser refresh reload remember page settings todo keep closed later
 
 addEventListener("click", handler) adds a listener and removeEventListener needs the very same function. event.preventDefault() stops a form from reloading the page.
+~ click twice form reloads submit remove
 
 # --- Tests ---
 
 Node.js has a test runner: import test from "node:test" and import assert from "node:assert/strict". assert.deepEqual compares objects and arrays by content.
+~ test tests check

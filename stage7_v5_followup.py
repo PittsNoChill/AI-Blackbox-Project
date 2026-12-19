@@ -35,6 +35,7 @@ from typing import Any
 
 import config
 import context_gate as cg
+import code_languages as languages
 import stage6_6_experimental_code_context as codectx
 import stage7_experimental_selection as sel_v2
 import stage7_v4_coding_memory as v4
@@ -48,7 +49,7 @@ RECENT_SHORT_MAX = 3
 TOOL_SOURCE = "live_coding"              # the same as live_coding.TOOL_SOURCE
 NUM_CTX_STEP = 4096
 NUM_CTX_MAX = 32768
-FILES_IN_REPLY_RE = re.compile(r"^#{2,4}[ \t]*(?:FILE|EDIT):[ \t]*`?([^`\s]+\.cs)`?[ \t]*\n+(```.*?\n[ \t]*```)", re.S | re.M)
+FILES_IN_REPLY_RE = re.compile(r"^#{2,4}[ \t]*(?:FILE|EDIT):[ \t]*`?([^`\s]+\." + languages.EXT_RE + r")`?[ \t]*\n+(```.*?\n[ \t]*```)", re.S | re.M)
 ATTEMPT_HEADER = ("YOUR LAST ATTEMPT (not applied: these files are NOT in the project). It is shown so that you can see what "
                   "the result above and the user's message are about.")
 

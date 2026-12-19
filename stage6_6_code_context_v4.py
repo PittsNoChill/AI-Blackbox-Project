@@ -21,6 +21,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import code_languages as languages
+import code_outline
 import config
 import stage6_6_experimental_code_context as v3
 from blackbox import SQLiteBlackbox
@@ -417,7 +419,7 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
     by_age = sorted(current, key=lambda n: (current[n]["created_at_utc"], int(current[n].get("version", 0))))
     recency = {name: i for i, name in enumerate(by_age) if name in files}
     ranked = v3.rank_files(files, prompt, last_feedback, last_written, recency)
-    units = {name: split_units(code) for name, code in files.items()}
+    units = {name: split_units(code) if name.endswith(".cs") else code_outline.split_units(code, languages.of_file(name).id) for name, code in files.items()}
     members = rank_members(units, prompt, query_extra)
     form = {name: "omitted" for name in files}
     full_members: dict[str, set[int]] = {name: set() for name in files}
@@ -425,6 +427,9 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
     def block(name: str) -> str:
         ver = current[name]["version"]
         f = form[name]
+        lang = languages.of_file(name)
+        if lang is not languages.CSHARP:
+            return other_block(name, ver, f, lang)
         if f == "full":
             return f"\n### Core/{name} (version {ver}, full)\n```csharp\n{files[name]}```\n"
         if f in ("excerpt", "excerpt_nodoc"):
@@ -438,11 +443,25 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
                     f"```csharp\n{v3.outline(files[name])}```\n")
         return ""
 
+    def other_block(name: str, ver: Any, f: str, lang: languages.Language) -> str:
+        if f == "omitted":
+            return ""
+        if f == "full":
+            label, body = "full", files[name]
+        elif f == "outline":
+            label, body = "outline: declarations only", code_outline.render(units[name], set(), lang.id, with_docs=False, only_main=True)
+        else:
+            n_all = sum(1 for u in units[name] if u["kind"] == "member" and u["name"])
+            label = f"excerpt: {len(full_members[name])} of {n_all} members in full"
+            body = code_outline.render(units[name], full_members[name], lang.id, with_docs=(f == "excerpt"))
+        return f"\n### Core/{name} (version {ver}, {label})\n```{lang.fence}\n{body}" + ("" if body.endswith("\n") else "\n") + "```\n"
+
     order = {"full": 0, "excerpt": 1, "excerpt_nodoc": 1, "outline": 2}
 
     def render() -> str:
         any_excerpt = any(f.startswith("excerpt") for f in form.values())
-        parts = [head + (EXCERPT_HEADER if any_excerpt else ""), feedback_block]
+        header = EXCERPT_HEADER.replace('"// ..."', '"# ..."') if any(n.endswith(".py") for n in files) else EXCERPT_HEADER
+        parts = [head + (header if any_excerpt else ""), feedback_block]
         if not files:
             parts.append("\nNo files exist yet under Core/.\n")
         for rank in (0, 1, 2):

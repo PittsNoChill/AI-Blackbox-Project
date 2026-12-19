@@ -39,6 +39,8 @@ Each profile wraps the one below it, so the program needs the files named "exper
 | `analyzer.py`, `context_gate.py`, `blackbox.py` | Core analysis, selection and storage |
 | `lifecycle.py` | Record lifecycle: logging |
 | `live_coding.py`, `stage6_6_code_context_v4.py` | Coding mode and the code it sends to the model |
+| `code_languages.py` | The [coding languages](README.md#coding-languages): instructions, checks and tests for each |
+| `code_outline.py` | Shortens large files in the languages other than C# |
 | `stage6_6_*`, `stage7_*` | Gate versions. Each wraps the one before it, so all of them are needed |
 | `coding_workload/` | The empty C# project that coding mode starts from |
 | `results/` | The public test, one line per question |

@@ -27,6 +27,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import code_languages as languages
+import code_outline
 from blackbox import SQLiteBlackbox
 
 CODE_CONTEXT_VERSION = "stage6.6.experimental_code_context.v3"
@@ -37,7 +39,7 @@ FILE_SOURCE_PREFIX = "file:Core/"
 
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 DECLARED_TYPE_RE = re.compile(r"\b(?:class|struct|enum|interface|record)\s+([A-Za-z_][A-Za-z0-9_]*)")
-ERROR_FILE_RE = re.compile(r"(?:Core/)?([A-Za-z_][A-Za-z0-9_.]*\.cs)\(\d+,\d+\): error")
+ERROR_FILE_RE = re.compile(r"(?:Core/)?([A-Za-z_][A-Za-z0-9_.-]*\." + languages.EXT_RE + r")\(\d+,\d+\): error")
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 STRING_RE = re.compile(r'@?"(?:[^"\\\n]|\\.)*"')
@@ -191,13 +193,14 @@ def rank_files(files: dict[str, str], prompt: str, feedback: str, last_written: 
     prompt_numbers = set(NUMBER_RE.findall(prompt))
     recency = recency or {}
     error_files = set(ERROR_FILE_RE.findall(feedback or ""))
-    code_only = {name: strip_comments(code) for name, code in files.items()}
-    declared = {name: set(DECLARED_TYPE_RE.findall(code)) for name, code in code_only.items()}
+    code_only = {name: strip_comments(code) if name.endswith(".cs") else code_outline.mask(code, languages.of_file(name).id) for name, code in files.items()}
+    declared = {name: set(DECLARED_TYPE_RE.findall(code)) if name.endswith(".cs") else code_outline.declared(files[name], languages.of_file(name).id)
+                for name, code in code_only.items()}
     named_types = {t for types in declared.values() for t in types if t in prompt_ids}
     ranked = []
     for name in files:
         score, reasons = 0, []
-        if name[:-3] in prompt_ids or declared[name] & prompt_ids:
+        if name.rsplit(".", 1)[0] in prompt_ids or declared[name] & prompt_ids or (not name.endswith(".cs") and name in prompt):
             score += 4
             reasons.append("named in the turn")
         if name in error_files:

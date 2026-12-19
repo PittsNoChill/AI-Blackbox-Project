@@ -92,9 +92,9 @@
 <dialog id="help" aria-labelledby="help-title">
   <div class="head"><h2 id="help-title">Instructions</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
   <details name="help" id="help-steps" open><summary>Step by step</summary><div><ol class="steps">
-<li><strong>Make a project.</strong> Click New project at the top left, type a name and click Add. Use one project for each subject, for example one for work and one for a game. <strong>Start with</strong> can give it general facts about a language or a field, or you leave it at Nothing.</li>
+<li><strong>Make a project.</strong> Click New project at the top left, type a name and click Add. Use one project for each subject, for example one for work and one for a game. <strong>Start with</strong> can give it general facts about a language or a field, or you leave it at Nothing. The language you pick there is also the one its code is written in; with Nothing it's C#.</li>
 <li><strong>Check which AI answers.</strong> It's shown at the bottom left. Click there to switch between the model on your computer and an outside AI with your own key.</li>
-<li><strong>Write your message</strong> in the box at the bottom and press Enter. <strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for C# files.</li>
+<li><strong>Write your message</strong> in the box at the bottom and press Enter. <strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for files in the project's language.</li>
 <li><strong>Say the important things plainly.</strong> "The budget is 4,000 dollars" is remembered and sent again when it fits. When something changes, just say the new value.</li>
 <li><strong>Look at what the AI got.</strong> Click What was sent under an answer. It lists what the gate picked from the memory.</li>
 <li><strong>In Code, decide about the files.</strong> You see what would change and whether it builds. Nothing is written before you click Approve.</li>
@@ -118,7 +118,7 @@
 <p>Clearing a project leaves its save files alone. The automatic one is written again with your next message, so save by hand first if you want to keep the old state. The list shows the folder the files are in.</p></div></details>
   <details name="help" id="help-sent"><summary>Seeing what the AI got</summary><div><p>Click <strong>What was sent</strong> under an answer. It shows the memory the gate picked, your message, and how much room they took.</p>
 <p>If an answer misses something, look here first. If the missing fact isn't in the list, ask again with the words you used back then.</p></div></details>
-  <details name="help" id="help-code"><summary>Chat and Code</summary><div><p><strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for C# files.</p>
+  <details name="help" id="help-code"><summary>Chat and Code</summary><div><p><strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for files in the project's language: C#, C++, Java, JavaScript, Python or TypeScript. C++, Java, JavaScript and TypeScript need their usual tools on this computer to be checked; without them you can still approve the files, unchecked.</p>
 <p>In Code, the files in the reply are built first. Then you see whether it builds and what would change, and you pick <strong>Approve</strong> or <strong>Reject</strong>. Nothing is written to the project before you approve.</p>
 <p>The choice is kept for each project.</p></div></details>
   <details name="help" id="help-ai"><summary>Which AI answers</summary><div><p><strong>Local model:</strong> runs on your own computer. It costs nothing per message, and nothing leaves the computer.</p>
@@ -133,7 +133,7 @@
 <p>A chat is remembered once you send a second message in it. To store a single question, use Keep in the settings, under Recent messages from apps. Tool results and pictures are passed on but not stored.</p>
 <p>If you paste an email into a chat and go on, it's stored as your own words.</p>
 <button type="button" data-go="apps-title">Open this setting</button></div></details>
-  <details name="help" id="help-files"><summary>Context files</summary><div><p><strong>Facts to start with:</strong> a new project can begin with a file of general facts, for coding, work or research. Pick it under Start with. From then on the gate sends a fact when it fits your message, like anything else it remembers. In What was sent, these facts stand among your own messages. What you say later counts more.</p>
+  <details name="help" id="help-files"><summary>Context files</summary><div><p><strong>Facts to start with:</strong> a new project can begin with a file of general facts, for coding, work or research. Pick it under Start with. From then on the gate sends a fact when it fits your message, like anything else it remembers. In What was sent, these facts have their own heading, after your messages. They never take the place of something you said.</p>
 <p>It has to be picked when the project is made. Take only what the project needs: facts use some of the room.</p>
 <p><strong>Your own files:</strong> you can also save notes and other text with a project, under the three dots at the top. The gate doesn't read those yet, so the AI doesn't see them. If it should know something now, write it in a message.</p></div></details>
   <details name="help" id="help-data"><summary>Where your data is</summary><div><p>The memory stays on the computer that runs the gate. The page only answers on that computer.</p>

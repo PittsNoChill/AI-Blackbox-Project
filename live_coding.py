@@ -18,12 +18,15 @@ One turn:
   7. The result, with the decision, is stored as an external tool_output record and becomes the
      next turn's build and test result.
 
+The steps above name C#. The other languages take the same steps; what differs is in code_languages.py.
+
 Nothing here edits a core module. gate.send_chat is swapped only for the duration of one model
 call and restored in a finally block.
 
 Usage:
   python3 live_coding.py --task inventory --db PATH  interactive session on a given database
   python3 live_coding.py --task inventory --live     the same on the live data/blackbox.db
+  python3 live_coding.py --task shop --live --language python   a new project in another language
   python3 live_coding.py --list                      list workspaces
 Session commands: /files, /diff, /build, /help, /quit. Anything else is a prompt.
 """
@@ -45,14 +48,16 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+import code_languages as languages  # noqa: E402
 import config  # noqa: E402
 import gate  # noqa: E402
 import stage6_6_experimental_code_context as codectx  # noqa: E402
 import stage6_6_code_context_v4 as codectx4  # noqa: E402
 import stage7_v5_followup as followup  # noqa: E402
+from baseline import FACTS_HEADER  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 
-LIVE_CODING_VERSION = "live_coding.v1.7"
+LIVE_CODING_VERSION = "live_coding.v1.8"          # more languages, see code_languages.py
 KIT = ROOT / "coding_workload"
 WORKSPACES = ROOT / "workspaces"
 CODING_LOG = config.LOGS_DIR / "live_coding.jsonl"
@@ -95,14 +100,15 @@ FAILED_NAME_RE = re.compile(r"^\s*\d+\) (?:Failed|Error) : (\S+)", re.M)
 ROOT_NS_RE = re.compile(r"<RootNamespace>([^<]+)</RootNamespace>")
 
 
-def normalize_path(raw: str) -> str | None:
+def normalize_path(raw: str, lang: languages.Language = languages.CSHARP) -> str | None:
     """'Core/X.cs', './Core/X.cs', 'Core\\X.cs' or 'X.cs' -> 'X.cs'. Anything else -> None."""
     path = raw.strip().replace("\\", "/")
     while path.startswith("./"):
         path = path[2:]
     if path.startswith("Core/"):
         path = path[len("Core/"):]
-    if "/" in path or not NAME_RE.match(path):
+    allowed = NAME_RE.match(path) if lang is languages.CSHARP else any(path.endswith(e) and re.fullmatch(lang.stem, path[:-len(e)]) for e in lang.exts)
+    if "/" in path or not allowed:
         return None
     return path
 
@@ -112,7 +118,21 @@ WHOLE_FILE_RE = re.compile(r"^[ \t]*namespace[ \t]+[\w.]+", re.M)
 PUBLIC_TYPE_RE = re.compile(r"^[ \t]*public\s+(?:(?:static|sealed|abstract|readonly|partial)\s+)*(?:class|struct|enum|interface|record)\s+(\w+)", re.M)
 
 
-def label_files(reply: str, prompt: str) -> str:
+def label_other_files(reply: str, lang: languages.Language) -> str:
+    """label_files for the other languages: only a block in that language, with nothing but the file's path on the line before it."""
+    path = re.compile(r"^[\s#*`]*(?:FILE:\s*)?`?((?:\./)?(?:Core/)?[A-Za-z_][\w.-]*(?:" + "|".join(map(re.escape, lang.exts)) + r"))[`*:\s]*$", re.I)
+    out, at = [], 0
+    for block in re.finditer(r"```([A-Za-z0-9#+]*)[ \t]*\n(.*?)\n[ \t]*```", reply, re.S):
+        before = reply[at:block.start()]
+        m = path.match(before.rstrip().rsplit("\n", 1)[-1])
+        if not m or block.group(1).lower() not in ("", lang.fence, *lang.tags):
+            continue
+        out += [before, "" if before.endswith("\n") else "\n", f"### FILE: {m.group(1)}\n"]
+        at = block.start()
+    return "".join(out) + reply[at:] if out else reply
+
+
+def label_files(reply: str, prompt: str, lang: languages.Language = languages.CSHARP) -> str:
     """The reply with a `### FILE:` line in front of every whole file that came without one. Nothing else is changed.
 
     Only a reply with no FILE line at all, and only a block with a namespace in it, so an example or a piece of a file is never taken for a
@@ -120,6 +140,8 @@ def label_files(reply: str, prompt: str) -> str:
     a public type in the block. A file sent twice gets two labels, and the last one counts, as with FILE lines."""
     if FILE_RE.search(reply) or DELETE_RE.search(reply) or "\n>>>>>>> REPLACE" in reply:
         return reply
+    if lang is not languages.CSHARP:
+        return label_other_files(reply, lang)
     named = {p.rsplit("/", 1)[-1]: p for p in re.findall(r"(?:[\w.-]+/)*[A-Za-z_][\w.]*\.cs\b", prompt)}
     out, at = [], 0
     for block in FENCE_RE.finditer(reply):
@@ -136,7 +158,7 @@ def label_files(reply: str, prompt: str) -> str:
     return "".join(out) + reply[at:] if out else reply
 
 
-def parse_reply(text: str) -> dict[str, Any]:
+def parse_reply(text: str, lang: languages.Language = languages.CSHARP) -> dict[str, Any]:
     files: dict[str, str] = {}
     deletes: list[str] = []
     ignored: list[str] = []
@@ -145,7 +167,7 @@ def parse_reply(text: str) -> dict[str, Any]:
     for i, head in enumerate(heads):
         end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
         fence = FENCE_RE.search(text, head.end(), end)
-        name = normalize_path(head.group(1))
+        name = normalize_path(head.group(1), lang)
         if name is None:
             ignored.append(head.group(1))
             continue
@@ -154,7 +176,7 @@ def parse_reply(text: str) -> dict[str, Any]:
             continue
         files[name] = fence.group(1) + "\n"
     for match in DELETE_RE.finditer(text):
-        name = normalize_path(match.group(1))
+        name = normalize_path(match.group(1), lang)
         if name is None:
             ignored.append(match.group(1))
         elif name not in files and name not in deletes:
@@ -215,7 +237,7 @@ def base_coding_messages(system_prompt: str, messages: list[dict[str, str]], db_
     num_ctx = codectx4.coding_num_ctx(config.MODEL_NUM_CTX, base,
                                       codectx4.relevant_file_count(db_path, task_id, prompt, last_feedback, last_written))
     budget = codectx4.code_budget(num_ctx, base)
-    memory = "\n".join(m["content"] for m in messages[:-1] if m.get("role") == "system")
+    memory = "\n".join(m["content"].partition(FACTS_HEADER)[0] for m in messages[:-1] if m.get("role") == "system")     # facts about the language name no file
     channel = codectx4.build_code_channel(db_path, task_id, prompt, last_feedback, last_written, budget,
                                           query_extra=memory)
     return codectx4.inject_code_channel(base, channel["text"]), num_ctx, channel
@@ -236,7 +258,7 @@ def workspace_namespace(path: Path) -> str:
 
 
 def core_files(root: Path) -> dict[str, str]:
-    return {p.name: p.read_text(encoding="utf-8") for p in sorted((root / "Core").glob("*.cs"))}
+    return {p.name: p.read_text(encoding="utf-8") for e in languages.of_workspace(root).exts for p in sorted((root / "Core").glob("*" + e))}
 
 
 def user_test_files(root: Path) -> list[Path]:
@@ -316,14 +338,15 @@ class Builder:
 # ----------------------------------------------------------------------
 
 def feedback_text(turn: int, parsed: dict[str, Any], build: dict[str, Any], tests: dict[str, Any] | None,
-                  decision: str) -> str:
+                  decision: str, lang: languages.Language = languages.CSHARP) -> str:
+    cs = lang is languages.CSHARP
     lines = [f"[Tool output after turn {turn}]"]
     if parsed["files"]:
         lines.append("Files sent: " + ", ".join("Core/" + n for n in sorted(parsed["files"])) + ".")
     if parsed["deletes"]:
         lines.append("Files to delete: " + ", ".join("Core/" + n for n in parsed["deletes"]) + ".")
     if parsed["ignored"]:
-        lines.append("Ignored (only .cs files directly under Core/ are allowed): " + ", ".join(parsed["ignored"]) + ".")
+        lines.append(f"Ignored (only {' and '.join(lang.exts)} files directly under Core/ are allowed): " + ", ".join(parsed["ignored"]) + ".")
     if parsed.get("unfinished"):
         lines.append("Not used, because the reply held no complete code block for it: "
                      + ", ".join("Core/" + n for n in parsed["unfinished"]) + ".")
@@ -331,10 +354,10 @@ def feedback_text(turn: int, parsed: dict[str, Any], build: dict[str, Any], test
         lines.append("No files were found in the reply, so nothing changed.")
         return "\n".join(lines)
     if build["ok"]:
-        lines.append("Build: succeeded.")
+        lines.append("Build: succeeded." if cs else f"Check: {build['label']}" if build.get("checked") else "Check: not done on this computer.")
     else:
         errors = build["errors"]
-        lines.append(f"Build: failed with {len(errors)} error(s):")
+        lines.append(f"{'Build' if cs else 'Check'}: failed with {len(errors)} error(s):")
         lines.extend(errors[:MAX_ERROR_LINES])
         if len(errors) > MAX_ERROR_LINES:
             lines.append(f"... and {len(errors) - MAX_ERROR_LINES} more.")
@@ -345,7 +368,7 @@ def feedback_text(turn: int, parsed: dict[str, Any], build: dict[str, Any], test
         else:
             lines.append(f"User tests: {tests['passed']} of {tests['total']} passed.")
             if tests["failing"]:
-                lines.append("Failing: " + ", ".join(n.split(".", 1)[-1] for n in tests["failing"][:MAX_FAILING_NAMES]) + ".")
+                lines.append("Failing: " + ", ".join(n.split(".", 1)[-1] if cs else n for n in tests["failing"][:MAX_FAILING_NAMES]) + ".")
             if tests["errors"]:
                 lines.extend(tests["errors"][:3])
     if decision == "applied":
@@ -384,7 +407,7 @@ class FilesChanged(Exception):
 class CodingSession:
     def __init__(self, task_id: str, db_path: Path | None = None, workspace: Path | None = None,
                  log_file: Path = CODING_LOG, exchange_log: Path = config.EXCHANGE_LOG_FILE,
-                 tfm: str | None = None, create: bool = True) -> None:
+                 tfm: str | None = None, create: bool = True, language: str | None = None) -> None:
         self.task_id = task_id
         self.db_path = Path(db_path) if db_path else config.BLACKBOX_DB_FILE
         self.store = SQLiteBlackbox(db_path=self.db_path)
@@ -395,11 +418,21 @@ class CodingSession:
         if not self.workspace.exists():
             if not create:
                 raise FileNotFoundError(self.workspace)
-            create_workspace(self.workspace)
+            if language in (None, languages.CSHARP.id):
+                create_workspace(self.workspace)
+            else:
+                languages.create_workspace(self.workspace, languages.get(language))
+        self.lang = languages.of_workspace(self.workspace)
+        if language and language != self.lang.id:
+            raise ValueError(f"This project is already in {self.lang.name}. Use another project for {languages.get(language).name}.")
         self.log_file = log_file
         self.exchange_log = exchange_log
-        self.builder = Builder(tfm or detect_tfm())
-        self.system_prompt = SYSTEM_PROMPT_TEMPLATE.format(namespace=workspace_namespace(self.workspace))
+        if self.lang is languages.CSHARP:
+            self.builder = Builder(tfm or detect_tfm())
+            self.system_prompt = SYSTEM_PROMPT_TEMPLATE.format(namespace=workspace_namespace(self.workspace))
+        else:
+            self.builder = languages.Checker(self.lang)
+            self.system_prompt = languages.system_prompt(self.lang)
         self.turn = self._turns_so_far()
         self.last_feedback, self.last_written = self._last_result()
 
@@ -463,7 +496,7 @@ class CodingSession:
             sent["num_ctx"] = num_ctx
             sent["code_channel"] = {k: v for k, v in channel.items() if k != "text"}
             res = real_send(final, model=model, num_ctx=num_ctx, **kw)
-            return dict(res, assistant_content=label_files(res["assistant_content"], prompt))
+            return dict(res, assistant_content=label_files(res["assistant_content"], prompt, self.lang))
 
         gate.send_chat = coding_send
         try:
@@ -472,7 +505,7 @@ class CodingSession:
             gate.send_chat = real_send
 
         reply = result["assistant_content"]
-        parsed = parse_reply(reply)
+        parsed = parse_reply(reply, self.lang)
         parsed["deletes"] = [d for d in parsed["deletes"] if d in before]
         staged = {"turn": n, "prompt": prompt, "exchange_id": result["exchange_id"], "reply": reply,
                   "parsed": parsed, "before": before, "synced": synced, "sent": sent, "gate_meta": result.get("gate_meta"),
@@ -483,7 +516,7 @@ class CodingSession:
         stage_dir = Path(tempfile.mkdtemp(prefix="live_coding_stage_"))
         try:
             root = stage_dir / "ws"
-            shutil.copytree(self.workspace, root, ignore=shutil.ignore_patterns("bin", "obj"))
+            shutil.copytree(self.workspace, root, ignore=shutil.ignore_patterns("bin", "obj", "out", "node_modules"))
             for name, code in parsed["files"].items():
                 (root / "Core" / name).write_text(code, encoding="utf-8")
             for name in parsed["deletes"]:
@@ -514,7 +547,7 @@ class CodingSession:
                 (core / name).unlink(missing_ok=True)
             stored_versions = codectx.store_file_versions(self.db_path, self.task_id, staged["exchange_id"], parsed)
         build = staged["build"] or {"ok": True, "errors": [], "seconds": 0}
-        feedback = feedback_text(staged["turn"], parsed, build, staged["tests"], decision)
+        feedback = feedback_text(staged["turn"], parsed, build, staged["tests"], decision, self.lang)
         rec = self.store.store_record(
             exchange_id=staged["exchange_id"],
             original_content=feedback,
@@ -586,7 +619,8 @@ def show_staged(staged: dict[str, Any], out: Callable[[str], None] = print) -> N
     for name in parsed["deletes"]:
         out(f"  delete Core/{name}")
     build = staged["build"]
-    out("Build: " + ("succeeded" if build["ok"] else f"FAILED ({len(build['errors'])} errors)") + f" in {build['seconds']} s")
+    out("Not checked: " + build.get("note", "no files") if not build.get("checked", True) else
+        "Build: " + ("succeeded" if build["ok"] else f"FAILED ({len(build['errors'])} errors)") + f" in {build['seconds']} s")
     for line in build["errors"][:MAX_ERROR_LINES]:
         out("  " + line)
     tests = staged["tests"]
@@ -675,7 +709,8 @@ def interactive(session: CodingSession) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Live coding mode v1: C# with the local model through the live gate.")
+    ap = argparse.ArgumentParser(description="Live coding mode v1: code with the local model through the live gate.")
+    ap.add_argument("--language", choices=list(languages.BY_ID), help="Language of a new project (default: csharp). It can't be changed later.")
     ap.add_argument("--task", help="Task name; the workspace is workspaces/<task>/.")
     ap.add_argument("--db", type=Path, help="Database to use, e.g. a throwaway copy.")
     ap.add_argument("--live", action="store_true",
@@ -686,14 +721,14 @@ def main() -> int:
     args = ap.parse_args()
     if args.list:
         for p in sorted(WORKSPACES.glob("*")) if WORKSPACES.exists() else []:
-            print(f"{p.name}: {len(list((p / 'Core').glob('*.cs')))} files in Core/")
+            print(f"{p.name}: {len(core_files(p))} files in Core/, {languages.of_workspace(p).name}")
         return 0
     if not args.task:
         ap.error("--task is required")
     if args.db is None and not args.live:
         ap.error("give --db PATH (e.g. a throwaway copy) or --live to write to the live data/blackbox.db")
     try:
-        session = CodingSession(args.task, db_path=args.db, workspace=args.workspace)
+        session = CodingSession(args.task, db_path=args.db, workspace=args.workspace, language=args.language)
     except ValueError as exc:
         ap.error(str(exc))
     return interactive(session)

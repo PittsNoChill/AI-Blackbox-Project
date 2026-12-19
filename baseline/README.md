@@ -17,20 +17,32 @@ On the page: **New project**, then pick one under **Start with**. Or from the co
 python3 baseline.py load my_project baseline/python.txt
 ```
 
-Every paragraph becomes one entry in the project's memory. From then on the gate treats it like anything else in there: an entry is sent when it fits the message.
-The gate itself is unchanged, and without a context file nothing is different.
+Every paragraph becomes one entry in the project's memory. On the page, the language you pick is also the one the project's [code](../README.md#coding-languages) is written in.
+
+## How facts are sent
+
+- **Your messages come first.** The gate picks them exactly as it would without the facts. Then it adds at most 5 facts, or 350 tokens, that fit your message.
+- **They have their own heading,** which tells the AI that you didn't say them and that what you say counts more. A fact about something you clearly corrected isn't sent.
+- **Without a context file nothing is different:** 30 chat messages and a C# session of 12 messages were sent exactly as before.
+
+| With a language file loaded | Before, among your messages | Now, in their own place |
+| --- | --- | --- |
+| The right fact came along | 198 of 220 questions | **217 of 220** |
+| On 100 questions not seen while building it | 90 | **98** |
+| Facts sent per question | 12.7 (621 tokens) | **3.9 (171 tokens)** |
+| Your own sentences pushed out, in a 30-message test on another subject | 23 to 24 of 2,020 | **0** |
+
+The questions were made up for this test, about the six languages. No AI model was asked, so this says nothing yet about better answers.
 
 ## Good to know
 
-- **Coding mode still builds C# only.** The files for the other languages help in chat.
-- **They take room.** With a file loaded, a question about its subject got about 10 to 19 facts, or 500 to 900 tokens. In a 30-message test on another subject,
-  about 1 in 85 of the user's own sentences no longer fitted. So pick only what the project needs.
-- **How often the right fact comes along:** in 198 of 220 questions made up for this test, about the six languages. No AI model was asked, so this says nothing yet about better answers.
-- What you say in the project counts more than a fact from a file, because the newer of two statements holds.
+- **Search words:** in the language files, a line starting with `~` holds words people use for the problem. They help the gate find the fact, and the AI doesn't get them.
+- **This works in the current version, `stage7_v8`.** Older versions of the gate treat the facts like your messages, and send the search words too.
+- **Projects made before this version** keep the facts they were made with, without search words.
 
 ## Writing your own
 
-One fact per paragraph, at most 220 characters and 200 entries. Lines starting with `#` are notes and aren't loaded. Then check the file:
+One fact per paragraph, at most 220 characters and 200 entries. Lines starting with `#` are notes and aren't loaded. A line starting with `~` under a fact holds its search words. Then check the file:
 
 ```bash
 python3 baseline.py check baseline/my_file.txt

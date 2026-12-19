@@ -196,6 +196,8 @@ class Engine:
         for r in rows.values():
             r["context_files"] = len(self.context_files(r["name"])) if PROJECT_RE.match(r["name"]) else 0
             r["code"] = self._has_code(r["name"])
+            lang = self._language(r["name"])
+            r["language"], r["checked"] = lang.name, lang.checked
         return sorted(rows.values(), key=lambda r: r["last"] or "", reverse=True)
 
     @staticmethod
@@ -518,8 +520,16 @@ class Engine:
             gate.send_chat = real
         return self._record(project, r["exchange_id"], r["assistant_content"], seen["messages"], r.get("telemetry") or {}, False)
 
+    def _language(self, project: str) -> Any:
+        """The language of a project's code: that of the code it has, or else of the facts it started with. C# without either."""
+        ws = self.workspaces / (self._folder_name(project) or "?")
+        if ws.is_dir():
+            return live_coding.languages.of_workspace(ws)
+        had = {r[0].partition(":")[2] for r in self._query("select distinct source from context_records where task_id=? and source like 'baseline:%'", (project,))}
+        return live_coding.languages.get(next((i for i in ("typescript", *live_coding.languages.BY_ID) if i in had), "csharp"))
+
     def _session(self, project: str) -> live_coding.CodingSession:
-        s = live_coding.CodingSession(project, db_path=self.db, workspace=self.workspaces / live_coding.safe_task_dir(project),
+        s = live_coding.CodingSession(project, db_path=self.db, workspace=self.workspaces / live_coding.safe_task_dir(project), language=self._language(project).id,
                                       log_file=self.coding_log, exchange_log=self.log)
         self.store = s.store                              # one store, one cache
         return s

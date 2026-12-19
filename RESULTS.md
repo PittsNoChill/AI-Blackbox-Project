@@ -572,6 +572,8 @@ show whether it works.
 
 - **`stage7_v8` is new.** It has had one set of coding runs with the local model, and in chat one [short conversation with Opus](#the-windows-program). On the 470 public questions
   it gets the same ones right as `stage7_v7`, so the chat answers measured for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
+- **The coding languages other than C# are new.** Python, JavaScript, TypeScript, Java and C++ passed 79 checks with made-up replies: good files, mistakes, the user's tests and missing tools. TypeScript's
+  compiler was a stand-in. No AI model has written code in them through the gate yet, so every coding result here is for C#.
 - **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
 - **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
   yet with a paid service. Opus was tested with the gate's exact prompts in Claude's app, given to it as files and not through this connection. `main.py` talks only to Ollama.

@@ -8,7 +8,7 @@ was tested with Claude Opus 5.5, Gemini Helium, and Qwen4 35B on a home computer
 
 > [!NOTE]
 > **Priority work**
-> 1. **Adding more coding languages.** Coding mode builds and tests [C# only](#net-support) so far.
+> 1. **Adding more coding languages.** Coding mode now knows [six languages](#coding-languages). The five new ones haven't been tried with an AI model yet.
 > 2. **Mapping out the recursion methodology.** The [first tests](#recursion-letting-the-model-repair-its-own-work) are done, the method isn't settled.
 
 > [!IMPORTANT]
@@ -122,18 +122,35 @@ The tests are small, with one answer per starting point. The first row counts fi
 
 More in [known limits in detail](RESULTS.md#known-limits-in-detail).
 
+## Coding languages
+
+Coding mode writes files, checks them and runs your own tests. You see the result and what would change, and nothing is written until you approve it. A project has one language.
+
+| Language | How the files are checked | What you need installed |
+| --- | --- | --- |
+| C# | Built with .NET | [.NET SDK](#net-support) |
+| Python | Syntax | Nothing extra |
+| JavaScript | Syntax | Node.js |
+| TypeScript | The TypeScript compiler | `tsc`, and Node.js 22.18 or newer for tests |
+| Java | Compiled | A JDK, 17 or newer |
+| C++ (C++17) | Compiler check | `g++` or `clang++` |
+
+- **On the page,** pick the language under "Start with" when you make a project. With "Nothing", it's C#. In the terminal, add `--language python`.
+- **If a tool is missing,** the page says that the files weren't checked. You can still approve them.
+- **The five new languages haven't been tried with an AI model.** They passed our checks with made-up replies; TypeScript only with a stand-in for its compiler. All coding results on this page are for C#.
+
 ## .NET support
 
-Coding mode writes **C#** and builds it with .NET. You see whether it compiles and what would change, and nothing is written until you approve it.
+C# files are built with .NET.
 
 - The code is C# 9 for .NET Standard 2.1, which also works in game engines such as Unity.
 - Your own NUnit tests run with every change.
 - It needs the [.NET SDK](https://dotnet.microsoft.com/download), version 6 or later. The first build downloads the official packages from nuget.org, so it needs internet once.
-- Other languages can be discussed in chat, but aren't built or tested.
 
 ## Getting started
 
 **On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (9.8 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode needs the [.NET SDK](#net-support).
+It doesn't have the [new coding languages](#coding-languages) yet: version 1.1 builds C# only.
 
 - **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
   You can also skip that and use an outside AI with your own key.
@@ -159,14 +176,17 @@ python3 server.py            # then open http://127.0.0.1:8765
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
 **New since 2026-12-19:** save files that put a project back as it was, and [context files](baseline/README.md), general facts that a new project can start with: six programming languages, work and five sciences.
-Coding mode still builds C# only. ContextGate.exe has both since version 1.1. Only open save files you made yourself or trust.
+ContextGate.exe has both since version 1.1. Only open save files you made yourself or trust.
+
+**Newer than ContextGate.exe 1.1, so only in the source:** [six coding languages](#coding-languages), and [a place of their own for the facts](baseline/README.md#how-facts-are-sent), so they no longer push out what you said.
 
 **In the terminal:**
 
 ```bash
 python3 main.py "your prompt" --task my_task                  # chat through the gate
 python3 main.py "your prompt" --task my_task --show-context   # also print what the model was sent
-python3 main.py --code --task my_task                         # C# coding session
+python3 main.py --code --task my_task                         # coding session in C#
+python3 main.py --code --task my_shop --language python       # a new project in another language
 ```
 
 Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. Git ignores them.
