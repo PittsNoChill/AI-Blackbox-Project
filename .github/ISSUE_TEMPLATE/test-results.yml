@@ -1,0 +1,56 @@
+name: Share test results
+description: How did the gate do with your model, your hardware or your kind of use? Bad results help as much as good ones.
+title: "Results: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Fill in what you know and leave the rest empty.
+
+        **Everything you post here is public.** Please leave out private conversations, code you can't share, names and API keys.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What did you try?
+      options:
+        - "The public coding session (coding_session.py)"
+        - "The 470 questions (memory_470.py)"
+        - "My own coding project"
+        - "My own chats"
+        - "Something else"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Name, size and quantization.
+      placeholder: "for example Qwen4 35B-A3B, Q4_K_M, in Ollama 0.40"
+  - type: input
+    id: settings
+    attributes:
+      label: Settings
+      description: The context window matters most. Also thinking on or off, and temperature if you changed it.
+      placeholder: "for example window 16,384, thinking off, default temperature"
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware and system
+      placeholder: "for example RTX 5060 Ti 16 GB, 64 GB of memory, Linux"
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: For the public tests, paste what the test prints at the end. Otherwise, say what worked and what didn't, with numbers if you have them.
+    validations:
+      required: true
+  - type: textarea
+    id: baseline
+    attributes:
+      label: Compared with what?
+      description: If you can, the same thing without the gate, with the whole conversation. How many runs of each?
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: For example a message that the gate should have sent and didn't.

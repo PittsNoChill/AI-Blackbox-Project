@@ -6,6 +6,16 @@ was tested with Claude Opus 5.5, Gemini Helium, and Qwen4 35B on a home computer
 
 **Free for noncommercial use** under the [PolyForm Noncommercial License](LICENSE.md).
 
+> [!NOTE]
+> **Priority work**
+> 1. **Adding more coding languages.** Coding mode builds and tests [C# only](#net-support) so far.
+> 2. **Mapping out the recursion methodology.** The [first tests](#recursion-letting-the-model-repair-its-own-work) are done, the method isn't settled.
+
+> [!IMPORTANT]
+> **Test data wanted.** The results below come from three models, one home computer and a few kinds of tasks, so they may not hold for yours. If you try the gate with another model, other hardware or another use,
+> please [share your results](https://github.com/PittsNoChill/AI-Blackbox-Project/issues/new?template=test-results.yml). It's a short form, and all you need is a free GitHub account. Bad results help as much as good ones.
+> Posts are public, so leave out anything private. No idea what to run? Start with the [public tests](public_tests/README.md).
+
 ## What it does
 
 > **TL;DR**

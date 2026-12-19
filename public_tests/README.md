@@ -54,4 +54,6 @@ didn't build and told the model how many hidden tests passed. So expect other nu
 | `inventory_project/reference/` | A correct solution, used only by `--check` |
 | `inventory_project/rules.json` | What may no longer be in the code after the rule, the rename and the correction |
 
+**Please [share your results](https://github.com/PittsNoChill/AI-Blackbox-Project/issues/new?template=test-results.yml),** good or bad, above all with other models and hardware. Paste what the test prints at the end.
+
 Our main coding results come from a private project and can't be repeated by others. That is why this one is here.
