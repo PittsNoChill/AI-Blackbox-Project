@@ -59,8 +59,8 @@ The tests ran from 2026-12-16 to 2026-12-18. The local model is **Qwen4 35B-A3B*
 thinking mode off unless noted. The gate was improved between tests, so each result names the version it measured.
 
 > **These results are from before the latest fixes.** On 2026-12-18, after the last test, ten bugs were fixed in the memory, coding mode and the
-> page. Long chat messages that set a rule now also keep their other facts. In some cases the gate now sends something different. The fixed version has only been checked with a stand-in model, so no result
-> below is for it.
+> page. Long chat messages that set a rule now also keep their other facts. In some cases the gate now sends something different. The fixed version has only been checked with a stand-in model, so no coding result
+> below is for it. The chat results that name `stage7_v5` next to `stage7_v6` are.
 
 ### Long conversations on real project code
 
@@ -255,6 +255,20 @@ the baseline is the original gate.
 - **`stage7_v6` was designed with the help of these same questions,** so 90% may be flattering. It hasn't been tested on a second set yet.
 - Coding prompts are the same in both: 32 of 32 in the 30-message coding script.
 
+**With the model:** the 30 bakery prompts from the section before, answered by the local model on 2026-12-18. One run each, so a few checks can be chance:
+
+| Measure | `stage7_v5` (current, baseline) | `stage7_v6` (new, off by default) |
+| --- | --- | --- |
+| **Accuracy:** answer checks passed | 52 of 57 | **54 of 57** |
+| Facts in front of the model in this run | 72 of 88 | **88 of 88** |
+| Replies that use a corrected value as if it holds | 1 | 1 |
+| **Speed:** median time per message | 7.7 s | **4.9 s** |
+| Text sent per message, tokens, estimated | **about 1,000** | about 7,800 |
+
+- **The answers aren't shown to be better:** two checks more is too close to call.
+- **`stage7_v6` accepts a false claim more easily.** Told "7 am to 3 pm, like we agreed at the start", it agreed, although the right hours were in
+  front of it. `stage7_v5` noticed the conflict.
+
 ### Short follow-ups
 
 What happens after code is rejected with only "That isn't right yet. Please fix it." `stage7_v5` is compared with the version
@@ -286,7 +300,7 @@ gate now sends what is needed; the local model doesn't always use it well.
 - **Very long chats are weak.** In offline tests of `stage7_v2` and v3, which the current chat selection is built on, almost none of the sampled current
   facts were found from 200 messages on.
 - **Look-alike messages** can be mistaken for repeats and left out.
-- **Facts told next to a question are lost in chat** with `stage7_v5`. `stage7_v6` fixes this, but sends more text and is new.
+- **Facts told next to a question are lost in chat** with `stage7_v5`. `stage7_v6` fixes this, but sends more text, is new, and accepts false claims more easily.
 - **The evidence is early:** two models, a few tasks and few repeats. The coding tests use the project's own words, so they don't show the
   word-matching problem above.
 
