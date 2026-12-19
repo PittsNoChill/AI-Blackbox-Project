@@ -46,7 +46,8 @@ How to read it:
 - **What's left is mostly the local model.** Over 90 saved answers it lost 250 of 630 tests: 91 to replies without working code, and 60 to the same
   four tests, which it failed in every answer that did build. In those four, one part of a rule that was in the prompt didn't get built.
 
-Gemini Helium was used through Google's API on the free tier, with thinking on High. Opus ran as an agent in the cloud, so its tokens and time don't compare directly. The
+Gemini Helium was used through Google's API on the free tier, with thinking on High. Opus ran in Claude's own app on a
+Windows PC: the gate made the prompts, and a fresh Opus agent answered each one. Its tokens and time include the agent's own work, so they don't compare directly. The
 four chat questions went out as `stage7_v6` picks them. The local model also got 3 of 4 on `stage7_v7`, and 0 of 4 on `stage7_v5`.
 
 <details>
@@ -208,7 +209,7 @@ per column. Full history got a window large enough to fit everything. Version `s
 | **Speed:** total time | 1,793 s | **698 s** | 918 s | **872 s** |
 | Average time per task | 100 s | **39 s** | 51 s | **48 s** |
 
-For the local model, that is 84% less to read and 61% less waiting, with 21 more tests passed. Opus ran as an agent in the cloud, so
+For the local model, that is 84% less to read and 61% less waiting, with 21 more tests passed. Opus ran as an agent in Claude's app, so
 compare its times and tokens only with each other. Its input tokens are estimates with the agent's own overhead taken out, and its
 output includes thinking. The gate's times leave out loading the old conversation into its memory, 79 seconds over all 18 local runs. In
 normal use that happens bit by bit, as you talk.
@@ -335,7 +336,7 @@ With 8,000 tokens the word search reaches 80%. In the small space of `stage7_v5`
 - **`stage7_v6`, `stage7_v7` and `stage7_v8` were designed with the help of these same questions,** so 90% and 87% may be flattering. In trials on the half that wasn't used to choose
   the settings, `stage7_v7` had 86.3%, against 87.7% on the other half. There is no test on a second set yet.
 - **`stage7_v8` gets the very same questions right as `stage7_v7`.** In a project without code, the main difference is that it always sends house rules.
-- The `stage7_v8` figure comes from the whole gate, with filing and database, on all 470 questions. Ten questions run again came out the same. The `stage7_v7` figure comes from its selection code only.
+- The `stage7_v8` figure comes from the whole gate, with filing and database, on all 470 questions, run on a Windows PC. Ten questions run again came out the same. The `stage7_v7` figure comes from its selection code only.
 - The text is what goes out with each message. From `stage7_v6` on, it includes the last messages of the conversation.
 
 **Other checks of the same versions:**
@@ -475,7 +476,7 @@ The parts are "experts": the model has 256 of them in each of its 40 layers and 
   it gets the same ones right as `stage7_v7`, so the chat answers measured for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
 - **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
 - **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
-  yet with a paid service. The Opus answers came from the gate's exact prompts, exported and run by a separate agent. `main.py` talks only to Ollama.
+  yet with a paid service. Opus was tested with the gate's exact prompts in Claude's app, given to it as files and not through this connection. `main.py` talks only to Ollama.
 - **Full history can be faster** when it fits the window and the model server has it cached.
 - **Rules worded differently can be missed.** Messages are found mainly by shared words. In one coding test on `stage7_v4`, questions that
   shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v8` still goes by shared

@@ -114,7 +114,7 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 
 You need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
 download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
-It was developed and tested on Linux. Windows and macOS haven't been tried.
+The gate has run on both Linux and Windows: the 470-question memory test ran on a Windows PC. The browser page and the C# builds have run on Linux so far. macOS hasn't been tried.
 
 **In the browser,** with projects, undo, coding mode and a view of what was sent:
 

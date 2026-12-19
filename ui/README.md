@@ -56,7 +56,7 @@ The program also listens at `http://127.0.0.1:8766`. An app that can be pointed 
 - **What is stored:** a chat, once you send a second message in it. A single question is stored only if you press Keep in the settings.
 - **Who can use it:** only programs on the same computer. Web sites are refused.
 - **To turn it off:** Settings, Your AI apps, or start with `--app-port 0`.
-- **This is new.** It has been tested with stand-ins for Ollama and an outside AI, not yet with real apps.
+- **This is new.** This connection has been tested with stand-ins for Ollama and an outside AI. No app has been pointed at its address yet. The [tests with Opus and Gemini](../RESULTS.md#three-models-through-the-gate) got the gate's prompts another way.
 
 ## Running in the background
 
