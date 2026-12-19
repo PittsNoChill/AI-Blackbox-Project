@@ -345,6 +345,7 @@ With 8,000 tokens the word search reaches 80%. In the small space of `stage7_v5`
 | Facts in front of the model, the 30 bakery prompts above | 72 of 88 | 87 of 88 | **88 of 88** |
 | Time per message at 300,000 tokens of history | 1.66 s | **0.35 s** | not measured |
 
+**With the local model:** the 30 bakery prompts from the section before, on 2026-12-18. One run each, so a few checks can be chance:
 
 | Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` |
 | --- | --- | --- | --- |
@@ -396,7 +397,7 @@ and doesn't look inside. The rounds below were run on purpose, as tests.
 
 ### How the gate led to this
 
-1. **It showed that performance had plateaued, and where.** With the gate, the local model passed 63, 64 and 63% of the hidden tests after 60,000, 100,000 and 200,000 tokens. Opus passed 35 of 35 and Gemini 34 of 35 from the prompts the gate makes. The needed rules were in the prompt, so sending more text wouldn't help. What was left was how the model uses them.
+1. **It showed that performance had plateaued, and where.** In the [test with three lengths](#long-conversations-on-real-project-code), the local model with the gate passed 63, 64 and 63% of the hidden tests after 60,000, 100,000 and 200,000 tokens. Over all 15 sets at 100,000 tokens it is 60%. Opus passed 35 of 35 and Gemini 34 of 35 from the prompts the gate makes. The needed rules were in the prompt, so sending more text wouldn't help. What was left was how the model uses them.
 2. **It keeps the rules in view.** A follow-up such as "check your files" brings back the request, the rules that belong to it and the last attempt. Before that was built, 1 of 32 rule sentences came
    along with a short follow-up; now all 32 do.
 3. **It makes rounds affordable.** A round is a question and a fix, about 10,000 tokens read for each. Together they took about 51 seconds. One answer with a full conversation of 100,000 tokens took 262 seconds.

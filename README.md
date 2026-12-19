@@ -20,7 +20,7 @@ LINQ. Later the limit on an item stack drops from 99 to 64. By the thirtieth mes
 explaining any of that again.
 
 A model has no memory of its own, so the usual answer is to send it the whole conversation every time. In our test of this session, with an
-8,192-token window, the conversation no longer fit by the tenth message, and most replies after that broke off partway. Through the gate, every
+8,192-token window, the conversation no longer fit by the tenth message, and most replies after that broke off partway. In a run through the gate, every
 step compiled, the rule still held at the end, and the old limit of 99 never came back.
 
 You keep typing as you did before. Fixed rules on your own machine pick what is sent, with no second AI deciding, and you can see exactly what went out
@@ -69,8 +69,8 @@ Recursion here means that the model gets its own answer back and works on it aga
 **The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, plateaus or peaks, and to use that to improve the AI model. In normal use the box stays
 closed: the model works with what the gate sends and doesn't look inside. The rounds here were run on purpose, as tests.
 
-**How the gate led here.** With the gate, the local model stayed at 63 to 64% of the coding tests, whether the conversation had 60,000, 100,000 or 200,000 tokens. That was the
-plateau. Opus passed every coding test and Gemini nearly every one, from the prompts the gate makes. So the information
+**How the gate led here.** In the test with three lengths, the local model with the gate stayed at 63 to 64% of the coding tests, whether the conversation had 60,000, 100,000
+or 200,000 tokens. That was the plateau. (The 60% above counts every later set at 100,000 tokens too.) Opus passed every coding test and Gemini nearly every one, from the prompts the gate makes. So the information
 was there, and what still failed was the local model itself. The gate also makes rounds affordable: one round took about 51 seconds, where a single answer with the full
 conversation took over four minutes.
 
@@ -114,6 +114,7 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 
 You need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
 download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
+It was developed and tested on Linux. Windows and macOS haven't been tried.
 
 **In the browser,** with projects, undo, coding mode and a view of what was sent:
 

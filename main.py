@@ -14,7 +14,7 @@ from ollama_client import OllamaClientError
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Local AI Adaptive Context Gate (Stage 6.3 Approval-Gated Execution)"
+        description="Context Gate: ask a model through a memory filter, or look at what is stored"
     )
     parser.add_argument(
         "prompt",
@@ -40,13 +40,13 @@ def parse_args() -> argparse.Namespace:
         "--limit",
         type=int,
         default=DEFAULT_RETRIEVAL_LIMIT,
-        help=f"Max context items to select (default: {DEFAULT_RETRIEVAL_LIMIT}).",
+        help=f"With --inspect: how many records to show, at least 15. Otherwise the most items to send, which the current gate version sets by itself (default: {DEFAULT_RETRIEVAL_LIMIT}).",
     )
     parser.add_argument(
         "--budget",
         type=int,
         default=REASONING_CONTEXT_TOKEN_BUDGET,
-        help=f"Estimated token budget for injected context (default: {REASONING_CONTEXT_TOKEN_BUDGET}).",
+        help=f"Token budget for what is sent from memory. The current gate version sets its own (default: {REASONING_CONTEXT_TOKEN_BUDGET}).",
     )
     parser.add_argument(
         "--cross-task",
