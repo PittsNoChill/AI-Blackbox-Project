@@ -31,7 +31,7 @@ import stage7_v5_followup as followup  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 import api_client as api  # noqa: E402
 
-UI_VERSION = "context_gate_ui.v2_1"
+UI_VERSION = "context_gate_ui.v3"
 WINDOW_MIN, WINDOW_MAX = 8192, 262144
 DEFAULT_WINDOW = config.MODEL_WINDOW
 KEEP_SNAPSHOTS = 50
@@ -406,7 +406,8 @@ class Engine:
             out.append({"kind": kind, "role": m["role"], "content": m["content"]})
         return out
 
-    def _record(self, project: str, exchange: str, reply: str, messages: list[dict[str, str]], tel: dict[str, Any], coding: bool) -> dict[str, Any]:
+    def _record(self, project: str, exchange: str, reply: str, messages: list[dict[str, str]], tel: dict[str, Any], coding: bool,
+                via: dict[str, Any] | None = None) -> dict[str, Any]:
         parts = self.parts(messages, coding)
         chars = sum(len(p["content"]) for p in parts) or 1
         total = tel.get("prompt_eval_count") or round(chars / 4)
@@ -418,10 +419,12 @@ class Engine:
         ns = lambda k: round((tel.get(k) or 0) / 1e9, 1)  # noqa: E731
         ai = self.ai()
         outside = ai["use"] == "api"
-        info = {"exchange_id": exchange, "outside": ai["host"] if outside else None, "model": ai["model"] if outside else config.DEFAULT_MODEL,
+        if via:                                            # an app chose its own AI
+            ai, outside = {"host": via["outside"], "model": via["model"]}, True
+        info = {"exchange_id": exchange, "outside": (ai["host"] or None) if outside else None, "model": ai["model"] if outside else config.DEFAULT_MODEL,
                 "seconds": round((tel.get("client_elapsed_ms") or 0) / 1000, 1), "project": project, "coding": coding, "older": older, "at": now(), "window": self.window,
                 "prompt_tokens": total, "counted": bool(tel.get("prompt_eval_count")), "used": used,
-                "reply_room": api.REPLY_LIMIT if outside else config.MODEL_NUM_PREDICT, "reply_tokens": tel.get("eval_count"), "read_s": ns("prompt_eval_duration_ns"),
+                "reply_room": api.REPLY_LIMIT if outside and ai["host"] else config.MODEL_NUM_PREDICT, "reply_tokens": tel.get("eval_count"), "read_s": ns("prompt_eval_duration_ns"),
                 "load_s": ns("load_duration_ns"), "tokens_per_second": tel.get("tokens_per_second"), "done_reason": tel.get("done_reason")}
         (self.sent_dir / f"{exchange}.json").write_text(json.dumps({"info": info, "parts": parts}, ensure_ascii=False), encoding="utf-8")
         return {"info": info, "reply": reply}

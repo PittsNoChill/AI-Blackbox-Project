@@ -18,6 +18,8 @@ The page only answers on the machine it runs on. If that is another computer, co
 - **Window size.** The setting applies to this program only.
 - **Which AI answers.** The local model (the default), or an outside AI with an OpenAI-style address: OpenAI, Google Gemini, OpenRouter or any
   other. The gate picks what to send in the same way for both.
+- **Your own AI apps.** They can go through the gate too, see [below](#your-own-ai-apps).
+- **Help.** A window that explains the page and what to do when something doesn't work.
 - **Context files.** You can store and edit them per project. The gate does not read them yet.
 
 ## Your data
@@ -39,5 +41,25 @@ The page only answers on the machine it runs on. If that is another computer, co
 - The speeds shown next to the window sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
 - A message that is being answered can't be stopped, and an undo can't be redone.
 - Coding mode builds and runs model-written C# as your own user, without a sandbox.
+
+## Your own AI apps
+
+The program also listens at `http://127.0.0.1:8766`. An app that can be pointed at another address can use that as if it were Ollama or an OpenAI-style service:
+
+| App talks to | Address |
+| --- | --- |
+| Ollama | `http://127.0.0.1:8766` |
+| The local model, OpenAI-style | `http://127.0.0.1:8766/v1` |
+| OpenAI, Gemini, OpenRouter | `http://127.0.0.1:8766/openai/v1`, `.../gemini/v1`, `.../openrouter/v1`, with your own key and model in the app |
+
+- **Ordinary chat messages** get what fits from memory. Tools, pictures and everything else go straight through, unchanged.
+- **What is stored:** a chat, once you send a second message in it. A single question is stored only if you press Keep in the settings.
+- **Who can use it:** only programs on the same computer. Web sites are refused.
+- **To turn it off:** Settings, Your AI apps, or start with `--app-port 0`.
+- **This is new.** It has been tested with stand-ins for Ollama and an outside AI, not yet with real apps.
+
+## Running in the background
+
+On Linux, `sh start.sh` starts the program in the background and `sh stop.sh` stops it.
 
 `CONTEXT_GATE_DIR` points the page at a gate in another folder.

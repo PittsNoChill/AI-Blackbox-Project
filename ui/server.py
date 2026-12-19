@@ -2,6 +2,7 @@
 Start:  python3 server.py            own copy of the memory
         python3 server.py --live     the live memory (asks for nothing else; every change can still be undone here)
 Then open http://127.0.0.1:8765. From another computer, first: ssh -N -L 8765:127.0.0.1:8765 your-server
+A person's own AI apps can go through the gate at port 8766, see apps.py (--app-port 0 turns that off).
 It listens on this machine only. Commands need the page's own key, so other web sites can't send them."""
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import apps
 import engine as eng
 
 HERE = Path(__file__).resolve().parent
@@ -27,6 +29,7 @@ class App:
     def __init__(self, engine: eng.Engine) -> None:
         self.e, self.key, self.lock = engine, secrets.token_urlsafe(32), threading.Lock()
         self.job: dict | None = None
+        self.apps = apps.Gateway(self)
 
     def state(self) -> dict:
         e, j = self.e, self.job
@@ -34,7 +37,7 @@ class App:
         return {"version": eng.UI_VERSION, "live": e.live, "window": e.window, "default_window": eng.DEFAULT_WINDOW,
                 "model": eng.config.DEFAULT_MODEL, "ai": e.ai(), "projects": e.projects(), "undo": snaps[-1] if snaps else None, "undo_steps": len(snaps),
                 "job": None if j is None else {k: j[k] for k in ("id", "project", "text", "coding", "done")} | {"seconds": round(time.time() - j["t0"])},
-                "waiting": e.waiting() if j is None or j["done"] else None}
+                "waiting": e.waiting() if j is None or j["done"] else None, "apps": self.apps.state()}
 
     def start(self, body: dict) -> dict:
         if not self.lock.acquire(blocking=False):
@@ -80,6 +83,9 @@ class App:
                    "/api/ai/outside": lambda: {"ai": self.e.use_api(b.get("service"), b.get("address"), b.get("model"), b.get("key"))},
                    "/api/ai/check": lambda: self.e.check_api(b.get("service"), b.get("address"), b.get("key")),
                    "/api/ai/forget": lambda: {"ai": self.e.remove_key()},
+                   "/api/apps": lambda: self.apps.change(b.get("on"), b.get("project")),
+                   "/api/apps/remember": lambda: self.apps.remember(b.get("name"), b.get("on")),
+                   "/api/apps/keep": lambda: self.apps.keep(b.get("id")),
                    "/api/project": lambda: {"name": self.e.new_project(b.get("name"))},
                    "/api/clear": lambda: {"ok": self.e.clear_project(b.get("project")) is None},
                    "/api/undo": lambda: {"undone": self.e.undo()},
@@ -177,8 +183,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true", help="use the live memory instead of this program's own copy")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--app-port", type=int, default=8766, help="where your own AI apps find the gate; 0 turns it off")
     a = ap.parse_args()
-    srv, _ = serve(HERE, a.live, a.port)
+    srv, app = serve(HERE, a.live, a.port)
+    if a.app_port:
+        try:
+            apps.serve(app.apps, a.app_port)
+            print(f"Your AI apps find the gate on http://127.0.0.1:{a.app_port}", flush=True)
+        except OSError as exc:                      # the page works without it
+            print(f"Your AI apps can't use the gate now, port {a.app_port} is taken ({exc.strerror}).", flush=True)
     print(f"Context Gate UI on http://127.0.0.1:{a.port}  memory: {'LIVE' if a.live else 'own copy'}", flush=True)
     try:
         srv.serve_forever()

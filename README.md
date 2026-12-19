@@ -460,6 +460,8 @@ python3 server.py            # then open http://127.0.0.1:8765
 
 It works on its own copy of the memory, so nothing you do there changes what `main.py` uses. More in [ui/](ui/README.md).
 
+While the page's program runs, your own AI app can use the gate too, if it can be pointed at another address: see [your own AI apps](ui/README.md#your-own-ai-apps).
+
 Coding mode builds and runs model-written C# as your own user, without a sandbox.
 
 `data/`, `logs/` and `workspaces/` are created on first use and are never committed: they hold real prompts and replies.
@@ -491,7 +493,7 @@ Each profile wraps the one below it, so the program needs the files named "exper
 | `live_coding.py`, `stage6_6_code_context_v4.py` | Coding mode and the code it sends to the model |
 | `stage6_6_*`, `stage7_*` | Gate versions. Each wraps the one before it, so all of them are needed |
 | `coding_workload/` | The empty C# project and offline packages that coding mode starts from |
-| `ui/` | The page in the browser: chat, coding, undo, and what was sent |
+| `ui/` | The page in the browser: chat, coding, undo, and what was sent. Also lets your own AI apps use the gate |
 | `test_kit/` | Talk to the model, then compare what each memory kept |
 | `stage7_open_memory.py`, `stage7_v5_conflict_scope.py` | Experimental, used only by the test kit |
 

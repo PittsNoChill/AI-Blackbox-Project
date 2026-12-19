@@ -8,68 +8,145 @@
 <link rel="stylesheet" href="/page.css">
 </head>
 <body>
-<nav id="side" aria-label="Projects and settings">
+<nav id="side" aria-label="Projects">
   <h1>Context Gate</h1>
-  <p id="memory-kind"></p>
-  <h2>Projects</h2>
+  <button id="new-open" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>New project</button>
+  <form id="new-project" hidden><input id="new-name" aria-label="Name of the new project" placeholder="Project name" maxlength="60" autocomplete="off"><button class="main">Add</button></form>
   <ul id="projects"></ul>
-  <form id="new-project"><input id="new-name" aria-label="Name of the new project" placeholder="New project name" maxlength="60" autocomplete="off"><button>Add</button></form>
-  <h2 id="ai-title">Which AI answers</h2>
-  <div id="ai-choices" class="choices" role="group" aria-labelledby="ai-title"><button id="ai-local" type="button">Local model</button><button id="ai-outside" type="button">Outside AI</button></div>
-  <p class="hint" id="ai-note"></p>
+  <button id="help-open" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2M8 11.4h.01"/></svg>Help</button>
+  <button id="settings-open" type="button"><span><strong id="ai-now"></strong><span class="meta" id="window-now"></span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg><span class="sr">Settings</span></button>
+</nav>
+<div id="shade" hidden></div>
+<main>
+  <header>
+    <button id="side-open" class="quiet icon" type="button" aria-label="Projects"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
+    <h2 id="project-name"></h2>
+    <button id="undo" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 3 6l3 3M3 6h6a4 4 0 0 1 0 8H6"/></svg>Undo</button>
+    <div class="menu">
+      <button id="more" class="quiet icon" type="button" aria-label="More for this project" aria-haspopup="menu" aria-expanded="false" aria-controls="more-list"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h.01M8 8h.01M13 8h.01" class="dots"/></svg></button>
+      <div id="more-list" role="menu" hidden>
+        <button id="files-open" role="menuitem" type="button">Context files</button>
+        <button id="clear" role="menuitem" type="button" class="bad">Clear project...</button>
+      </div>
+    </div>
+  </header>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section id="chat" aria-label="Conversation"></section>
+  <div id="foot">
+    <section id="decision" aria-label="Files from the last reply" hidden></section>
+    <form id="composer">
+      <textarea id="text" rows="1" aria-label="Your message" placeholder="Write a message"></textarea>
+      <div class="row">
+        <div class="switch" role="group" aria-label="Kind of reply"><button id="mode-chat" type="button">Chat</button><button id="mode-code" type="button">Code</button></div>
+        <span class="meta" id="mode-note"></span>
+        <button id="send" class="main">Send</button>
+      </div>
+    </form>
+    <p id="goes-to" class="meta"></p>
+  </div>
+</main>
+<aside id="details" aria-label="What was sent" hidden>
+  <div class="head"><h2>What was sent</h2><button id="details-close" class="quiet icon" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div id="pane-sent"></div>
+</aside>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="head"><h2 id="settings-title">Settings</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="notice" role="status" hidden></div>
+  <h3 id="ai-title">Which AI answers</h3>
+  <div class="cards" role="group" aria-labelledby="ai-title">
+    <button id="ai-local" type="button"><strong>Local model</strong><span class="meta" id="ai-local-note"></span></button>
+    <button id="ai-outside" type="button"><strong>Outside AI</strong><span class="meta" id="ai-outside-note"></span></button>
+  </div>
   <form id="ai-form" autocomplete="off" hidden>
     <label>Service<select id="ai-service"></select></label>
     <label id="ai-address-row">Address<input id="ai-address" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false"></label>
     <label>Your key<input id="ai-key" type="password" autocomplete="new-password" spellcheck="false"></label>
-    <button id="ai-check" type="button">Check connection</button>
-    <p class="hint" id="ai-checked" role="status"></p>
-    <label>Model<input id="ai-model" list="ai-models" autocomplete="off" spellcheck="false"></label><datalist id="ai-models"></datalist>
-    <button id="ai-save">Save and use</button>
-    <div class="row"><button id="ai-cancel" type="button">Cancel</button><button id="ai-forget" type="button">Remove key</button></div>
+    <label>Model<input id="ai-model" list="ai-models" autocomplete="off" spellcheck="false" placeholder="Check the connection to list the models"></label><datalist id="ai-models"></datalist>
+    <p class="meta" id="ai-checked" role="status"></p>
+    <div class="row"><button id="ai-save" class="main">Save and use</button><button id="ai-check" type="button">Check connection</button><button id="ai-cancel" class="quiet" type="button">Cancel</button><button id="ai-forget" class="quiet bad" type="button">Remove key</button></div>
   </form>
-  <h2 id="window-title">Window size</h2>
-  <div id="window-choices" class="choices" role="group" aria-labelledby="window-title"></div>
-  <form id="window-form"><input id="window-typed" aria-label="Window size in tokens" inputmode="numeric" autocomplete="off"><button>Set</button></form>
-  <p class="hint" id="window-note"></p>
-</nav>
-<main>
-  <header>
-    <h2 id="project-name">Pick a project</h2>
-    <div class="actions">
-      <button id="undo" type="button">Undo</button>
-      <button id="clear" type="button">Clear project</button>
-    </div>
-  </header>
-  <div id="notice" role="status" hidden></div>
-  <section id="chat" aria-label="Conversation"></section>
-  <section id="decision" aria-label="Files from the last reply" hidden></section>
-  <p id="goes-to" class="warn" hidden></p>
-  <form id="composer">
-    <textarea id="text" rows="3" aria-label="Your message" placeholder="Write a message"></textarea>
-    <div class="row">
-      <label class="check"><input type="checkbox" id="coding"> Coding mode: the reply may hold C# files, which are built and wait for your approval</label>
-      <button id="send">Send</button>
-    </div>
-  </form>
-</main>
-<aside aria-label="Details">
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tab-sent" aria-controls="pane-sent" aria-selected="true" type="button">What was sent</button>
-    <button role="tab" id="tab-files" aria-controls="pane-files" aria-selected="false" type="button">Context files</button>
+  <h3 id="window-title">Window size</h3>
+  <p class="meta" id="window-note"></p>
+  <div id="window-choices" class="cards" role="group" aria-labelledby="window-title"></div>
+  <form id="window-form" class="row"><label for="window-typed">Another size, in tokens</label><input id="window-typed" inputmode="numeric" autocomplete="off"><button>Set</button></form>
+  <h3 id="apps-title">Your AI apps</h3>
+  <p class="meta" id="apps-note"></p>
+  <div id="apps-on" class="cards" role="group" aria-labelledby="apps-title">
+    <button id="apps-yes" type="button"><strong>Use the gate</strong><span class="meta">Adds what fits from memory.</span></button>
+    <button id="apps-no" type="button"><strong>Off</strong><span class="meta">Messages go straight to the AI.</span></button>
   </div>
-  <div id="pane-sent" role="tabpanel" aria-labelledby="tab-sent"></div>
-  <div id="pane-files" role="tabpanel" aria-labelledby="tab-files" hidden>
-    <p class="warn">These files are only stored for now. The gate does not read them yet, so the model does not see them.</p>
+  <div id="apps-more">
+    <label>Project for new chats<select id="apps-project"></select></label>
+    <ul id="apps-list"></ul>
+    <details id="apps-how"><summary>Connect an app</summary><dl id="apps-addresses"></dl><p class="meta">An app made for Ollama may need no change. Any other app needs a setting for the AI's address, often called "base URL". Keep your own key and model in the app.</p></details>
+    <details id="apps-recent"><summary>Recent messages from apps</summary><ul id="apps-messages"></ul></details>
+  </div>
+  <h3>Memory</h3>
+  <p id="memory-kind"></p>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="head"><h2 id="help-title">Help</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <details name="help" id="help-how" open><summary>How it works</summary><div><p>An AI forgets. The Context Gate sits between you and the AI and remembers for it.</p>
+<ol><li>You write a message.</li><li>The gate looks through this project's memory and picks what fits.</li><li>The AI gets your message with those pieces, and answers.</li><li>Your message and the answer are stored for next time.</li></ol>
+<p>Only what helps is sent, not the whole history. Each project has its own memory, and they don't mix.</p></div></details>
+  <details name="help" id="help-good"><summary>Getting good answers</summary><div><ul><li><strong>Say facts and decisions plainly.</strong> "The shop opens at 7 am" is easier to find later than a hint.</li>
+<li><strong>Use the same words.</strong> The gate matches words, not meaning. If you said GPU before, ask about the GPU, not the graphics card.</li>
+<li><strong>Use one project for each subject.</strong> Then nothing from another subject gets picked.</li>
+<li><strong>Check what matters.</strong> The AI can be wrong, even with the right memory.</li></ul></div></details>
+  <details name="help" id="help-fix"><summary>Fixing mistakes</summary><div><ul><li><strong>Something changed:</strong> just say so, for example "The shop opens at 8 am now, not 7". The newer one counts.</li>
+<li><strong>Take back the last step:</strong> use Undo at the top. You can go back up to 50 steps, one at a time, in all projects. An undo can't be redone.</li>
+<li><strong>Start over:</strong> open the three dots at the top and pick Clear project. Undo can still bring it back.</li></ul></div></details>
+  <details name="help" id="help-sent"><summary>Seeing what the AI got</summary><div><p>Click <strong>What was sent</strong> under an answer. It shows the memory the gate picked, your message, and how much room they took.</p>
+<p>If an answer misses something, look here first. If the missing fact isn't in the list, ask again with the words you used back then.</p></div></details>
+  <details name="help" id="help-code"><summary>Chat and Code</summary><div><p><strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for C# files.</p>
+<p>In Code, the files in the reply are built first. Then you see whether it builds and what would change, and you pick <strong>Approve</strong> or <strong>Reject</strong>. Nothing is written to the project before you approve.</p>
+<p>The choice is kept for each project.</p></div></details>
+  <details name="help" id="help-ai"><summary>Which AI answers</summary><div><p><strong>Local model:</strong> runs on your own computer. It costs nothing per message, and nothing leaves the computer.</p>
+<p><strong>Outside AI:</strong> uses your own key from a service such as OpenAI or Google. Your message and the memory picked for it go to that service, and it may charge you.</p>
+<p>Google Gemini works for Chat. Don't use it for Code here yet, because it can miss part of the instructions.</p>
+<p><strong>Window size</strong> is how much the local model can hold at once. 60k is enough for most things.</p>
+<button type="button" data-go="ai-title">Open this setting</button></div></details>
+  <details name="help" id="help-apps"><summary>Using your normal AI app</summary><div><p>You don't have to use this page. Your own AI app can use the gate too, while the Context Gate is running.</p>
+<ul><li><strong>An app made for Ollama</strong> may need no change.</li>
+<li><strong>Another app</strong> needs a setting for the AI's address, often called "base URL". Copy the address from the settings here. Your key and model stay in the app.</li>
+<li><strong>The normal ChatGPT, Claude and Gemini apps</strong> don't have such a setting for chat, as far as we know.</li></ul>
+<p>A chat is remembered once you send a second message in it. To store a single question, use Keep in the settings, under Recent messages from apps. Tool results and pictures are passed on but not stored.</p>
+<p>If you paste an email into a chat and go on, it's stored as your own words.</p>
+<button type="button" data-go="apps-title">Open this setting</button></div></details>
+  <details name="help" id="help-files"><summary>Context files</summary><div><p>You can save notes and other text with a project, under the three dots at the top. <strong>The gate doesn't read them yet,</strong> so the AI doesn't see them. If it should know something now, write it in a message.</p></div></details>
+  <details name="help" id="help-data"><summary>Where your data is</summary><div><p>The memory stays on the computer that runs the gate. The page only answers on that computer.</p>
+<p>Something leaves that computer only when you use an outside AI, on this page or in an app: your message and the memory picked for it.</p>
+<p>A key you save here is kept on that computer and never shown again. You can remove it in the settings.</p></div></details>
+  <details name="help" id="help-start"><summary>Starting and stopping</summary><div><p>Run these in the <code>ui</code> folder. The page is at <code>http://127.0.0.1:8765</code>.</p>
+<ul><li><code>python3 server.py</code> starts the gate. Closing its window stops it.</li>
+<li><code>sh start.sh</code> runs it in the background, on Linux.</li>
+<li><code>sh stop.sh</code> stops the background one.</li></ul></div></details>
+  <details name="help" id="help-wrong"><summary>When something doesn't work</summary><div><dl><dt>"The program can't be reached"</dt><dd>The gate isn't running, or the connection was lost. Start it again, then reload the page.</dd>
+<dt>"This page is from an earlier start"</dt><dd>Reload the page.</dd>
+<dt>The Send button is grey</dt><dd>An answer is still being written, or files wait for your OK above the message box.</dd>
+<dt>An answer takes long</dt><dd>The first message after a pause loads the model again. Long messages and large windows also take more time.</dd>
+<dt>My AI app gets no answer</dt><dd>An app that points at the gate needs the gate to be running. Start it, then try again.</dd>
+<dt>My AI app answers, but knows nothing from memory</dt><dd>Open the settings and look under Recent messages from apps. It says what happened to each message. Also check that the right project is picked there.</dd></dl></div></details>
+</dialog>
+
+<dialog id="files-box" aria-labelledby="files-title">
+  <div class="head"><h2 id="files-title">Context files</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="notice" role="status" hidden></div>
+  <p class="meta">These files are only stored for now. The gate doesn't read them yet, so the AI doesn't see them.</p>
+  <div id="files-list">
     <ul id="files"></ul>
     <div class="row"><button id="file-new" type="button">New file</button><label class="button">Add from this PC<input type="file" id="file-pick" accept=".md,.txt,.cs,.json,.csv,text/*"></label></div>
-    <form id="editor" hidden>
-      <input id="file-name" aria-label="File name" placeholder="File name, e.g. style.md" maxlength="100" autocomplete="off">
-      <textarea id="file-text" rows="14" aria-label="File text"></textarea>
-      <div class="row"><button>Save</button><button type="button" id="file-cancel">Cancel</button></div>
-    </form>
   </div>
-</aside>
-<dialog id="ask"><p id="ask-text"></p><div class="row"><button id="ask-no" type="button">Cancel</button><button id="ask-yes" type="button"></button></div></dialog>
+  <form id="editor" hidden>
+    <label>File name<input id="file-name" placeholder="For example style.md" maxlength="100" autocomplete="off"></label>
+    <label>Text<textarea id="file-text" rows="14"></textarea></label>
+    <div class="row"><button class="main">Save</button><button type="button" id="file-cancel" class="quiet">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><div class="row"><button id="ask-no" type="button" class="quiet">Cancel</button><button id="ask-yes" type="button" class="main"></button></div></dialog>
 <script src="/page.js"></script>
 </body>
 </html>
