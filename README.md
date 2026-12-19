@@ -247,7 +247,7 @@ the baseline is the original gate.
 | The same, with every message whole | 3% | **82%** |
 | Text added per message, tokens | **about 400** | about 3,900 |
 | Text in each request, tokens | **about 400** | about 9,500 |
-| Facts in front of the model, the 30 bakery prompts above | 72 of 88 | **86 of 88** |
+| Facts in front of the model, the 30 bakery prompts above | 72 of 88 | **87 of 88** |
 | Time per message at 300,000 tokens of history | 1.66 s | **0.35 s** |
 
 - **The current version sends little in chat, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
