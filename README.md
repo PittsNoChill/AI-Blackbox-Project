@@ -149,8 +149,7 @@ C# files are built with .NET.
 
 ## Getting started
 
-**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (9.8 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode needs the [.NET SDK](#net-support).
-It doesn't have the [new coding languages](#coding-languages) yet: version 1.1 builds C# only.
+**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (9.8 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode writes [six languages](#coding-languages): Python works right away, the others need their usual tools, such as the [.NET SDK](#net-support) for C#.
 
 - **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
   You can also skip that and use an outside AI with your own key.
@@ -175,10 +174,11 @@ python3 server.py            # then open http://127.0.0.1:8765
 
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
-**New since 2026-12-19:** save files that put a project back as it was, and [context files](baseline/README.md), general facts that a new project can start with: six programming languages, work and five sciences.
-ContextGate.exe has both since version 1.1. Only open save files you made yourself or trust.
+**New since 2026-12-19,** in the source and in ContextGate.exe 1.11:
 
-**Newer than ContextGate.exe 1.1, so only in the source:** [six coding languages](#coding-languages), and [a place of their own for the facts](baseline/README.md#how-facts-are-sent), so they no longer push out what you said.
+- **Save files** put a project back as it was. Only open ones you made yourself or trust.
+- **[Context files](baseline/README.md)** are general facts that a new project can start with: six programming languages, work and five sciences. They have [a place of their own](baseline/README.md#how-facts-are-sent), so they don't push out what you said.
+- **[Six coding languages](#coding-languages)** instead of C# only.
 
 **In the terminal:**
 

@@ -565,6 +565,8 @@ show whether it works.
   Opus and the checks of the page and the app connection weren't repeated.
 - **Version 1.1** (2026-12-19) adds save files and context files. It passed the same program checks, also after downloading it from GitHub. We also updated from 1.0.1 on one computer, with a stand-in for the model:
   the project, its settings, conversation and memory were kept, opening a save file put a project back, and each of the 12 starting choices made a project.
+- **Version 1.11** (2026-12-19) adds the six coding languages and the separate place for facts. The downloaded file passed the same program checks. Updating from 1.1 kept conversations, C# code and save files,
+  Python files were checked, and facts were sent under their own heading. Again with a stand-in for the model. The other four new languages were checked from the source, not in the exe.
 - **How Opus was reached:** it got the gate's prompts as files. The page's own connection to an outside AI wasn't used.
 - **Not tried yet:** a real model in Ollama, a real AI app, an outside AI with a key, and a second computer.
 
