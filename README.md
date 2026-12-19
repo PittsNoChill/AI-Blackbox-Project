@@ -66,7 +66,7 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 Recursion here means that the model gets its own answer back and works on it again, round after round. This is research: none of it is switched on in the program yet.
 
-**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, plateaus or peaks, and to use that to improve it. In normal use the box stays
+**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, plateaus or peaks, and to use that to improve the AI model. In normal use the box stays
 closed: the model works with what the gate sends and doesn't look inside. The rounds here were run on purpose, as tests.
 
 **How the gate led here.** With the gate, the local model stayed at 63 to 64% of the coding tests, whether the conversation had 60,000, 100,000 or 200,000 tokens. That was the

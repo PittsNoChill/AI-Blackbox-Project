@@ -391,7 +391,7 @@ gate now sends what is needed; the local model doesn't always use it well.
 Recursion here means that the model gets its own answer back, with the prompt it came from, and works on it again. All tests ran on 2026-12-18 with Qwen4 35B, thinking off. None of it
 is built into the program.
 
-**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, plateaus or peaks, and to use that to improve it. In normal use the box stays closed: the model works with what the gate sends
+**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, plateaus or peaks, and to use that to improve the AI model. In normal use the box stays closed: the model works with what the gate sends
 and doesn't look inside. The rounds below were run on purpose, as tests.
 
 ### How the gate led to this
