@@ -43,8 +43,9 @@ MIN_RELEVANCE_SCORE = 3.5
 # "stage7_v6"   = for chat: nothing is left out for not being recognized, and earlier turns stay in front of the model
 #                until the window is full. Coding turns stay on v5. Sends the most text.
 # "stage7_v7"   = v6 with about a quarter of its text, for chat: the last exchange plus what is strong enough. Coding turns stay
-#                on v5. The current version.
-GATE_PROFILE = "stage7_v7"
+#                on v5.
+# "stage7_v8"   = one version for chat and coding: v7's way of choosing for both. The current version.
+GATE_PROFILE = "stage7_v8"
 
 # Model call settings. Always sent explicitly, so Ollama's 4,096 default never applies.
 MODEL_NUM_CTX = 8192

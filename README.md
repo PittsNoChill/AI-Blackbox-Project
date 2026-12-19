@@ -12,7 +12,7 @@ was tested with Claude Opus 5.5, Gemini Helium, and Qwen4 35B on a home computer
 > - **The payoff:** on real project code, after conversations of about 60,000 to 200,000 tokens ([results](#results)):
 >   - Claude Opus 5.5 passed **every test** with the gate, as it did with the full conversation, using 3 to 8 times fewer tokens.
 >   - Gemini Helium, on its free tier, passed **34 of 35** tests through the gate after a 100,000-token conversation, from about 8,400 tokens per task. Coding
->     with Gemini [needs a fix first](#three-models-through-the-current-gate) in the page.
+>     with Gemini [needs a fix first](#three-models-through-the-gate) in the page.
 >   - Qwen4 35B, on a home computer, passed **63%** of the tests against 52%, reading 4 to 10% of the text and answering 3 to 10
 >     times faster. Later sets of three runs at 100,000 tokens ranged from 43% to 65%.
 > - **The catch:** it's early. It can miss a rule you word differently later ([known limits](#known-limits)).
@@ -45,8 +45,8 @@ treated as something you said. In coding mode, each change is built and tested f
 2. **Store.** `blackbox.py` saves it in SQLite with links to the messages it repeats, corrects or contradicts. Replaced
    messages stay in the database, marked as replaced.
 3. **Choose.** In chat, the model gets the last exchange as it was, plus the earlier messages that score highest against your prompt: at most about
-   3,000 tokens, and usually far less. A later correction comes along with whatever it corrects. Coding has its own selection, with up to
-   about 2,000 tokens of memory. Rules that you call project-wide are added first.
+   3,000 tokens, and usually far less. A later correction comes along with whatever it corrects. Coding works the same way, with
+   up to about 2,300 tokens, so that the code has room. Rules that you call project-wide, and house rules, are added first.
 4. **Add code** (coding mode). Relevant files are sent whole if they fit, otherwise as excerpts with the most relevant parts
    in full. A short follow-up such as "fix it" also brings back the request it follows and any code you rejected.
 5. **Ask.** `ollama_client.py` sends the result to the model. The reply is stored, and the exchange is logged.
@@ -62,10 +62,11 @@ The tests ran from 2026-12-16 to 2026-12-18. "Local model" means **Qwen4 35B-A3B
 thinking mode off unless noted. The gate was improved between tests, so each result names the version it measured.
 
 > **Which version is which.** On 2026-12-18 ten bugs were fixed in the memory, coding mode and the page, and long chat messages that set a rule now
-> also keep their other facts. Each section says whether it was measured before or after that. Coding prompts have been the same since those
-> fixes, in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for the current version.
+> also keep their other facts. Each section says whether it was measured before or after that. Coding prompts were the same after those
+> fixes in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for those three. The current version, `stage7_v8`, changes them a little and has been
+> run [with the local model only](#one-version-for-chat-and-coding).
 
-### Three models through the current gate
+### Three models through the gate
 
 Five tasks from a C# game project, each asked after a conversation of about 100,000 tokens, with 35 hidden tests per set of five. Every model got the same
 text, picked by the gate after the latest fixes.
@@ -128,6 +129,51 @@ Hidden tests passed. `*` means there was no working code.
 | Slowest reply | 157 s | 49 s | 98 s |
 
 The other three runs without the latest fixes, and the full history, are the 100k rows in the next section.
+
+</details>
+
+### One version for chat and coding
+
+Until `stage7_v8`, chat and coding picked their messages in different ways, and a question asked in a coding project got the older one. `stage7_v8` uses the same way for
+both. It also always sends your house rules, no longer takes pasted code for corrections, and accepts a whole file that the model sent without its file line.
+
+**What is sent, checked without a model:**
+
+| Measure | `stage7_v7` (baseline) | `stage7_v8` (current) |
+| --- | --- | --- |
+| **Rule sentences sent, four questions in a coding project** | 3 of 29 | **29 of 29** |
+| Text in such a question, tokens, estimated | **4,593** | 7,370 |
+| Rule sentences sent, five coding tasks after 100,000 tokens | 32 of 32 | 32 of 32 |
+| House rules sent in those tasks | 16 of 20 | **20 of 20** |
+| House rules sent with 15 short follow-ups | 50 of 60 | **60 of 60** |
+| Text in a short follow-up, tokens, estimated | 6,976 | **4,640** |
+| Corrections typed next to pasted code, handled right | 12 of 24 | **24 of 24** |
+| Messages wrongly taken for corrections, of 528 | 17 | **2** |
+| Saved replies without a file line that can now be used | 0 of 14 | **12 of 14** |
+
+**Coding with the local model,** the five tasks after 100,000 tokens, three runs each. The baseline is runs 4 to 6 from the first section:
+
+| Measure | `stage7_v7` (baseline) | `stage7_v8` (current) |
+| --- | --- | --- |
+| **Accuracy:** hidden tests passed | **68 of 105** (65%) | 65 of 105 (62%) |
+| Replies that didn't build or had no code | **1 of 15** | 2 of 15 |
+| **Input:** tokens per task | 8,075 | **7,459** |
+| **Output:** tokens per task | **982** | 1,319 |
+| **Speed:** average time per task | **35 s** | 40 s |
+
+- **Coding is neither better nor worse, as far as three runs show.** Earlier sets through the gate passed 45 to 68 of 105.
+- **The gain is in what reaches the model,** most of all for questions about a coding project. Whether the answers get better wasn't tested.
+
+<details>
+<summary><b>Every run</b></summary>
+
+Hidden tests passed. `*` means the code didn't build.
+
+| Setup | S1, of 8 | M1, of 8 | M2, of 6 | L1, of 7 | L2, of 6 | Total, of 35 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Local, `stage7_v8`, run 1 | 6 | 8 | 3 | 4 | 3 | 24 |
+| Local, `stage7_v8`, run 2 | 8 | 7 | 4 | 3 | 3 | 25 |
+| Local, `stage7_v8`, run 3 | 6 | 8 | 0* | 0* | 2 | 16 |
 
 </details>
 
@@ -310,7 +356,7 @@ the baseline is the original gate.
 470 questions from [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490 messages on many subjects. Counted: how often
 **every message that holds part of the answer** reaches the model. No model was run, so this doesn't show whether it answers correctly.
 
-| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` |
 | --- | --- | --- | --- |
 | All needed messages reach the model | 28% (132 of 470) | **90%** (421 of 470) | 87% (407 of 470) |
 | The same, with every message whole | 3% | **82%** | 75% |
@@ -329,7 +375,7 @@ the baseline is the original gate.
 
 **With the local model:** the 30 bakery prompts from the section before, on 2026-12-18. One run each, so a few checks can be chance:
 
-| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` |
 | --- | --- | --- | --- |
 | **Accuracy:** answer checks passed | 52 of 57 | **54 of 57** | **54 of 57** |
 | Facts in front of the model in this run | 72 of 88 | **88 of 88** | **88 of 88** |
@@ -344,7 +390,7 @@ the baseline is the original gate.
 
 **Four questions about rules from a long coding conversation,** one answer each from the local model, with the stored code files taken out:
 
-| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` |
 | --- | --- | --- | --- |
 | **Accuracy:** answered right | 0 of 4 | **3 of 4** | **3 of 4** |
 | Sentences of the rules that were sent | 3 of 29 | **29 of 29** | **29 of 29** |
@@ -371,23 +417,19 @@ gate now sends what is needed; the local model doesn't always use it well.
 
 ### Known limits
 
-- **Ordinary questions in a coding project still get the older selection.** Once a project has stored code files, every message in it is handled as coding, by
-  `stage7_v5`. In the four rule questions above, that version got none right.
-- **`stage7_v7` is new.** It has had one run with a real model on each chat test. Something needed is missing for about 13% of the public questions.
-- **In coding, sentences that still hold can be left out.** The gate also looks for corrections inside pasted code, and can take ordinary code for one. None of
-  the 32 rule sentences that the coding tests need was lost this way.
-- **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-current-gate). Chat works.
+- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none in chat. Without code in the project it picks like `stage7_v7`, apart from house rules, so the
+  chat results for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
+- **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
 - **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
   yet with a paid service. The Opus answers came from the gate's exact prompts, exported and run by a separate agent. `main.py` talks only to Ollama.
 - **Full history can be faster** when it fits the window and the model server has it cached.
 - **Rules worded differently can be missed.** Messages are found mainly by shared words. In one coding test on `stage7_v4`, questions that
-  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v7` still goes by shared
+  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v8` still goes by shared
   words, and helps only when the rule is in the last exchanges or near a message that was found.
-- **Short coding messages on a new subject** are tied to the last coding request, which adds about 1,400 tokens that aren't needed.
+- **Short coding messages on a new subject,** other than questions, are tied to the last coding request, which adds about 1,400 tokens that aren't needed.
 - **Very long chats are untested on the current version.** The public test stops at about 490 messages. The older `stage7_v2` and v3 found almost none of
   the sampled current facts from 200 messages on.
-- **Look-alike messages** can be mistaken for repeats and left out in coding projects.
-- **The evidence is early:** three models, a few tasks and few repeats. Opus and Gemini answered each prompt once on the current version. The coding tests use the project's own
+- **The evidence is early:** three models, a few tasks and few repeats. Opus and Gemini answered each prompt once, with the coding prompts of `stage7_v5` to `stage7_v7`. The coding tests use the project's own
   words, so they don't show the word-matching problem above.
 
 ## Requirements
@@ -428,7 +470,8 @@ Coding mode builds and runs model-written C# as your own user, without a sandbox
 
 | Profile | What it uses |
 | --- | --- |
-| `stage7_v7` (current) | `stage7_v7_light.py` over v6, for chat only: the last exchange, plus earlier messages that are strong enough, each sentence once, and a correction with whatever it corrects |
+| `stage7_v8` (current) | `stage7_v8_one.py` over v7, for chat and coding: v7's way of choosing for both. House rules always go along, a question is searched with its own words, and code is left to the code part of the message |
+| `stage7_v7` | `stage7_v7_light.py` over v6, for chat only: the last exchange, plus earlier messages that are strong enough, each sentence once, and a correction with whatever it corrects |
 | `stage7_v6` | `stage7_v6_window.py` over v5, for chat only: keeps what it doesn't recognize, brings the messages around a hit along, and keeps earlier turns in front of the model |
 | `stage7_v5` | `stage7_v5_followup.py` over v4: a short follow-up keeps the rules and the request it follows, and rejected code is shown on the next turn. Coding uses this in v6 and v7 too |
 | `stage7_v4` | `stage7_v4_coding_memory.py` over v2, with `stage7_v3_selection.py` for ordinary chat |

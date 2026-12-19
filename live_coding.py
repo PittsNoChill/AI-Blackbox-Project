@@ -52,7 +52,7 @@ import stage6_6_code_context_v4 as codectx4  # noqa: E402
 import stage7_v5_followup as followup  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 
-LIVE_CODING_VERSION = "live_coding.v1.5"
+LIVE_CODING_VERSION = "live_coding.v1.6"
 KIT = ROOT / "coding_workload"
 WORKSPACES = ROOT / "workspaces"
 CODING_LOG = config.LOGS_DIR / "live_coding.jsonl"
@@ -105,6 +105,35 @@ def normalize_path(raw: str) -> str | None:
     if "/" in path or not NAME_RE.match(path):
         return None
     return path
+
+
+UNLABELLED_PATH_RE = re.compile(r"(?:^|[\s`*#:(])((?:\./)?(?:Core/)?(?:[\w.-]+/)*[A-Za-z_][\w.]*\.cs)[`*:)\s]*$")
+WHOLE_FILE_RE = re.compile(r"^[ \t]*namespace[ \t]+[\w.]+", re.M)
+PUBLIC_TYPE_RE = re.compile(r"^[ \t]*public\s+(?:(?:static|sealed|abstract|readonly|partial)\s+)*(?:class|struct|enum|interface|record)\s+(\w+)", re.M)
+
+
+def label_files(reply: str, prompt: str) -> str:
+    """The reply with a `### FILE:` line in front of every whole file that came without one. Nothing else is changed.
+
+    Only a reply with no FILE line at all, and only a block with a namespace in it, so an example or a piece of a file is never taken for a
+    file. The path is the one written just before the block ("### Core/X.cs"), or else the one .cs file the user named that has the name of
+    a public type in the block. A file sent twice gets two labels, and the last one counts, as with FILE lines."""
+    if FILE_RE.search(reply) or DELETE_RE.search(reply) or "\n>>>>>>> REPLACE" in reply:
+        return reply
+    named = {p.rsplit("/", 1)[-1]: p for p in re.findall(r"(?:[\w.-]+/)*[A-Za-z_][\w.]*\.cs\b", prompt)}
+    out, at = [], 0
+    for block in FENCE_RE.finditer(reply):
+        if not WHOLE_FILE_RE.search(block.group(1)):
+            continue
+        before = reply[at:block.start()]
+        line = before.rstrip().rsplit("\n", 1)[-1]
+        m = UNLABELLED_PATH_RE.search(line)
+        path = m.group(1) if m else next((named[t + ".cs"] for t in PUBLIC_TYPE_RE.findall(block.group(1)) if t + ".cs" in named), None)
+        if not path:
+            continue
+        out += [before, "" if not before or before.endswith("\n") else "\n", f"### FILE: {path}\n"]
+        at = block.start()
+    return "".join(out) + reply[at:] if out else reply
 
 
 def parse_reply(text: str) -> dict[str, Any]:
@@ -208,7 +237,7 @@ def build_coding_messages(system_prompt: str, messages: list[dict[str, str]], db
                           prompt: str, last_feedback: str, last_written: list[str]) -> tuple[list[dict[str, str]], int, dict[str, Any]]:
     """base_coding_messages, plus the last attempt when the user rejected it (gate profile stage7_v5 and later)."""
     final, num_ctx, channel = base_coding_messages(system_prompt, messages, db_path, task_id, prompt, last_feedback, last_written)
-    if gate.GATE_PROFILE in ("stage7_v5", "stage7_v6", "stage7_v7"):
+    if gate.GATE_PROFILE in ("stage7_v5", "stage7_v6", "stage7_v7", "stage7_v8"):
         return followup.with_last_attempt(final, num_ctx, channel, db_path, task_id, last_feedback)
     return final, num_ctx, channel
 
@@ -445,7 +474,8 @@ class CodingSession:
             sent["messages"] = final
             sent["num_ctx"] = num_ctx
             sent["code_channel"] = {k: v for k, v in channel.items() if k != "text"}
-            return real_send(final, model=model, num_ctx=num_ctx, **kw)
+            res = real_send(final, model=model, num_ctx=num_ctx, **kw)
+            return dict(res, assistant_content=label_files(res["assistant_content"], prompt))
 
         gate.send_chat = coding_send
         try:

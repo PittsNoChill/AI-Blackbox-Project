@@ -28,7 +28,7 @@ from analyzer import STOPWORDS, compute_hash, extract_claims, normalize_text
 from stage6_6_experimental_analyzer import experimental_analyze_incoming_message
 from stage6_6_experimental_selection import STANDING_CUES
 
-ANALYZER_V2_VERSION = "stage7.experimental_analyzer.v2_1"
+ANALYZER_V2_VERSION = "stage7.experimental_analyzer.v2_2"
 CORRECTION_CUES = analyzer.CORRECTION_CUES          # the original cue list, used per sentence
 
 MONTHS = {
@@ -161,6 +161,10 @@ class FactSentence(NamedTuple):
 # ----------------------------------------------------------------------
 # Patterns
 # ----------------------------------------------------------------------
+
+# A code block, from ``` to the closing ``` or to the end of the message. Used by correction_attrs.
+CODE_BLOCK_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
+
 
 def split_sentences(text: str) -> list[str]:
     collapsed = " ".join((text or "").split())
@@ -338,7 +342,10 @@ def message_facts(text: str) -> tuple[FactSentence, ...]:
 
 
 def correction_attrs(text: str) -> list[Attr]:
-    return [a for f in message_facts(text) if f.is_correction for a in f.attrs]
+    """The new values a message gives when it corrects something; every lookup of corrections goes through here.
+    Code blocks are left out first. C# words such as "override" are on the list of correction words, and a number near a name like
+    `cap` was read as the new value. Only the code is skipped, so a correction typed next to pasted code still counts."""
+    return [a for f in message_facts(CODE_BLOCK_RE.sub("\n\n", text or "")) if f.is_correction for a in f.attrs]
 
 
 def same_attribute(a: Attr, b: Attr) -> bool:
@@ -438,7 +445,7 @@ def analyze_incoming_message_v2(
         "replaced_partial": [],
     }
 
-    new_attrs = [a for f in facts if f.is_correction for a in f.attrs]
+    new_attrs = correction_attrs(content)               # not from `facts`, which still holds the code blocks
     if new_attrs:
         full, partial = compute_targets(new_attrs, active_same_task_records)
         res["info_type"] = "correction"

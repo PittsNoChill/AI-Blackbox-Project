@@ -34,13 +34,11 @@ left out. A rule or a correction isn't.
 
 ## The open memory
 
-The installed gate (`stage7_v7`) finds messages by the words they share with your question, and always sends the last exchange, or more while they are short. It can
+The installed gate (`stage7_v8`) finds messages by the words they share with your question, and always sends the last exchange, or more while they are short. It can
 still lose messages it should keep:
 
 - **Other words.** Ask about "sending something back" a long while later, and it doesn't find "the return window is 30 days".
-- **Coding projects.** Once a project has stored code files, the earlier `stage7_v5` picks for every message. It looks for your rules only when a request names a
-  `.cs` file or contains code, or is a short follow-up to one that got C# files back. After "Add a save button to the profile page", it can take "Add a delete
-  button to the profile page" for a repeat and never send it.
+- **Coding projects.** Once a project has stored code files, the memory gets less room, about 2,300 tokens, because the code needs it.
 
 `open` ([stage7_open_memory.py](../stage7_open_memory.py)) sends all you said that still holds while it fits, whatever the
 subject. Corrected values are left out. Your messages go first and the AI's replies fill the rest. It isn't installed;

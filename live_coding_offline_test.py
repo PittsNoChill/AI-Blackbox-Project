@@ -162,7 +162,9 @@ def main() -> int:
         checks["4_message_order"] = (msgs[0]["content"] == s.system_prompt and msgs[-1]["content"] == PROMPTS[1]
                                      and msgs[-2]["role"] == "user" and msgs[-2]["content"].startswith("PROJECT STATE")
                                      and (len(msgs) == 3 or (len(msgs) == 4 and roles[1] == "system"
-                                                             and msgs[1]["content"].startswith("Selected context"))))
+                                                             and msgs[1]["content"].startswith("Selected context"))
+                                          or (roles[1] == "system" and msgs[1]["content"].startswith("You are in a running")   # v8: the last exchanges stand in between
+                                              and roles[2:-2] == ["user", "assistant"] * ((len(roles) - 4) // 2))))
         checks["4_channel_has_file_and_result"] = ("### Core/Item.cs (version 1, full)" in msgs[-2]["content"]
                                                    and "[Tool output after turn 1]" in msgs[-2]["content"]
                                                    and "Applied:" in msgs[-2]["content"])

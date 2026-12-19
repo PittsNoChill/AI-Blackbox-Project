@@ -1,5 +1,5 @@
 """
-Gate v7: keep by default, light. This is GATE_PROFILE "stage7_v7", the current version.
+Gate v7: keep by default, light. This is GATE_PROFILE "stage7_v7".
 
 The same idea as v6 (stage7_v6_window.py) with far less text. Chat only: a coding message goes to the v5 selection unchanged.
 Fixed rules, no model. Filing is the same as in v5 and v6, so switching between them is safe.
