@@ -563,6 +563,8 @@ show whether it works.
 - **The conversation** had facts, a correction, two rules, C# code that had to build, and a question asked the way an AI app would. The facts were made up for the test.
 - **Which file:** these tests ran on a first exe, built by hand. Today's download is built by GitHub from the same gate. It passed the 20 program checks on GitHub's computer and on ours; the conversation with
   Opus and the checks of the page and the app connection weren't repeated.
+- **Version 1.1** (2026-12-19) adds save files and context files. It passed the same program checks, also after downloading it from GitHub. We also updated from 1.0.1 on one computer, with a stand-in for the model:
+  the project, its settings, conversation and memory were kept, opening a save file put a project back, and each of the 12 starting choices made a project.
 - **How Opus was reached:** it got the gate's prompts as files. The page's own connection to an outside AI wasn't used.
 - **Not tried yet:** a real model in Ollama, a real AI app, an outside AI with a key, and a second computer.
 

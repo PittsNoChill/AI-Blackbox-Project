@@ -138,6 +138,7 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 - **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
   You can also skip that and use an outside AI with your own key.
 - **The icon next to the clock:** closing the page doesn't stop the program. Right-click the icon to quit, pick the model, start it with Windows or open the data folder.
+- **Updating:** quit the old version, then start the new file. Your projects and settings stay.
 - **Your data** stays in `%LOCALAPPDATA%\ContextGate`. A saved key is in `.config\context-gate` in your user folder.
 - **Windows may warn you** at the first start, because the file has no Windows certificate from a publisher. GitHub builds and tests it from the code in this
   repository, and [signs a proof](https://github.com/PittsNoChill/AI-Blackbox-Project/attestations) of which code it came from. With the [GitHub CLI](https://cli.github.com) you can check that proof:
@@ -158,7 +159,7 @@ python3 server.py            # then open http://127.0.0.1:8765
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
 **New since 2026-12-19:** save files that put a project back as it was, and [context files](baseline/README.md), general facts that a new project can start with: six programming languages, work and five sciences.
-Coding mode still builds C# only. Both are in the source, and not in the current ContextGate.exe yet.
+Coding mode still builds C# only. ContextGate.exe has both since version 1.1. Only open save files you made yourself or trust.
 
 **In the terminal:**
 
