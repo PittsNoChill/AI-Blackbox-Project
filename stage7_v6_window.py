@@ -33,6 +33,7 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
+import config
 import context_gate as cg
 import stage6_6_experimental_selection as sel_v1
 import stage7_experimental_selection as sel_v2
@@ -75,6 +76,14 @@ with would you your""".split())
 
 def estimate(text: str) -> int:
     return cg.estimate_tokens(text)
+
+
+def limits() -> tuple[int, int, int]:
+    """ADD_TOKENS, WINDOW_NORMAL and WINDOW_LIMIT, made smaller when the model's window is small. A reply needs room too, and the
+    count here is an estimate, so a fifth is kept free. At the normal window of 60k nothing changes."""
+    room = max(1000, int((config.MODEL_WINDOW - config.MODEL_NUM_PREDICT) * 0.8))
+    limit = min(WINDOW_LIMIT, room)
+    return min(ADD_TOKENS, limit // 4), min(WINDOW_NORMAL, limit * 3 // 4), limit
 
 
 @lru_cache(maxsize=65536)
@@ -161,7 +170,7 @@ def _last_exchanges(by_exchange: dict[str, dict[str, Any]], exclude_exchange_id:
     """The last exchanges as they were said, without the memory that went with them; they may take half of the window."""
     done = sorted((e["user"]["created_at_utc"], ex) for ex, e in by_exchange.items() if ex != exclude_exchange_id and _complete(e))
     kept: list[dict[str, Any]] = []
-    room = WINDOW_NORMAL // 2
+    room = limits()[1] // 2
     for _, ex in reversed(done[-KEEP_EXCHANGES:]):
         e = by_exchange[ex]
         cost = estimate(e["user"]["original_content"]) + estimate(e["reply"]["original_content"])
@@ -296,6 +305,7 @@ class Picker:
         self.texts = {" ".join(r["original_content"].split()) for r in mix.records if r["record_id"] in self.whole}
         self.items: list[dict[str, Any]] = []
         self.used = 0
+        self.most = limits()[0]
 
     def add(self, rec: dict[str, Any], conflict: bool = False, text: str | None = None, mode: str = "whole") -> bool:
         rid = rec["record_id"]
@@ -321,7 +331,7 @@ class Picker:
                     original_tokens_est=estimate(original), delivered_tokens_est=estimate(text),
                     retrieval_score=round(self.mix.score.get(rid, 0.0), 3), matched_tokens=sorted(set(self.mix.query) & set(_words(original))))
         cost = estimate(_line(item)) + 1
-        if self.used + cost > ADD_TOKENS:
+        if self.used + cost > self.most:
             return False
         self.items.append(item)
         self.used += cost
@@ -339,7 +349,7 @@ class Picker:
             if rec["record_id"] in must:
                 self.add(rec, conflict=True)
         for rec in self.mix.hits:
-            if self.used > ADD_TOKENS * 0.97:
+            if self.used > self.most * 0.97:
                 break
             if self.add(rec):
                 for other in self.mix.around(rec):
@@ -385,7 +395,8 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
     whole, parts, size = _in_window(turns, by_exchange)
     picker = Picker(mix, newer, whole, parts)
     picker.fill(standing, must)
-    over = size > WINDOW_NORMAL or size + picker.used + estimate(user_prompt) > WINDOW_LIMIT
+    _, normal, limit = limits()
+    over = size > normal or size + picker.used + estimate(user_prompt) > limit
     last = _last_exchanges(by_exchange, exclude_exchange_id) if over or not turns else []
     if (turns and over) or (not turns and last):                            # full, or a project that has no window yet
         cleared, window_id, turns = bool(turns), uuid.uuid4().hex, last
@@ -412,7 +423,7 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
     in_window = sum(estimate(m["content"]) for m in messages)
     raw = sum(estimate(r["original_content"]) for r in pool)
     meta = {
-        "gate_elapsed_ms": round((time.perf_counter() - t0) * 1000, 2), "task_scope": task_id, "token_budget": ADD_TOKENS,
+        "gate_elapsed_ms": round((time.perf_counter() - t0) * 1000, 2), "task_scope": task_id, "token_budget": picker.most,
         "candidates_scanned": len(pool), "selected_count": len(items), "selected_record_ids": [i["record_id"] for i in items],
         "superseded_historical_count": 0, "superseded_historical_ids": [], "superseded_historical_skipped": len(old),
         "verbatim_count": len(sent["whole"]), "transformed_count": len(sent["parts"]), "filtered_counts": {"not_sent": not_sent},

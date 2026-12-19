@@ -395,6 +395,10 @@ class Engine:
             kind = "memory"
             if i == len(messages) - 1:
                 kind = "message"
+                head, mark, rest = m["content"].partition("\n\n=== MESSAGE ===\n")
+                if mark and head.startswith("=== FROM MEMORY ==="):        # gate v6 puts memory in front of the message
+                    out.append({"kind": "memory", "role": m["role"], "content": head + "\n\n=== MESSAGE ==="})
+                    m = dict(m, content=rest)
             elif coding and i == 0:
                 kind = "instructions"
             elif coding and m["role"] == "user":
