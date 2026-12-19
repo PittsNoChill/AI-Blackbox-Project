@@ -10,11 +10,10 @@ between you and an AI.
 
 `compare` works on anything in `list`. By default it looks at your last question; --turns all, or --turns 3,8, for others.
 
-Memories (--memories full,gate,open):
+Memories (--memories full,gate):
   full     the whole conversation up to that question. What you would send without a gate.
-  gate     what the installed gate sends (GATE_PROFILE in config.py).
-  gate-v5  experimental, not the installed stage7_v5: stage7_v4 with the conflict scope (stage7_v5_conflict_scope.py).
-  open     experimental: everything that still holds while it fits, then the gate's choice (stage7_open_memory.py).
+  gate     what the gate sends.
+To compare with a selection of your own, add it to MEMORIES below.
 
 `talk` and `compare --go` call the model; nothing else does. Sessions have their own store, so they never touch the gate's
 data, and Git ignores sessions/ and runs/. Another program can fill a session too: see capture() below.
@@ -43,16 +42,14 @@ sys.path.insert(0, str(ROOT.parent))
 
 import config  # noqa: E402
 import gate  # noqa: E402
-import stage7_open_memory as open_memory  # noqa: E402
-import stage7_v5_conflict_scope as v5  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
+from filing import sentences  # noqa: E402
 from ollama_client import OllamaClientError  # noqa: E402
-from stage6_6_experimental_selection import sentences  # noqa: E402
 
 SESSIONS = Path(os.environ.get("TEST_KIT_SESSIONS", ROOT / "sessions"))
 RUNS = Path(os.environ.get("TEST_KIT_RUNS", ROOT / "runs"))
-# What each memory puts in place of the gate's own selection; None is the installed one, as it is.
-MEMORIES = {"full": None, "gate": None, "gate-v5": v5.select_and_build_context, "open": open_memory.select_and_build_context}
+# What each memory puts in place of selection.select_and_build_context; None is the gate's own, as it is.
+MEMORIES: dict[str, Any] = {"full": None, "gate": None}
 CHARS_PER_TOKEN, CTX_STEP, CTX_MAX = 3.0, 4096, 131072          # 3.0 is conservative, so a window is never too small
 LIVE_FILES = (config.BLACKBOX_DB_FILE, config.EXCHANGE_LOG_FILE)
 PASTE = '"""'
@@ -172,6 +169,11 @@ def short(text: str, n: int = 60) -> str:
     return text if len(text) <= n else text[:n - 3] + "..."
 
 
+def same_words(text: str) -> str:
+    """Two messages are repeats only when this is equal: the same words in the same order."""
+    return " ".join(re.findall(r"\w+|[^\w\s.,!?]", text.lower()))
+
+
 def sha(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
@@ -209,7 +211,7 @@ def what_is_sent(memory: str, before: list[Exchange], question: str) -> tuple[li
         gate.send_chat = catch
         res = gate.process_prompt(question, task_id="kit", blackbox=store, log_file=tmp / "log.jsonl")
         # The gate also marks near-repeats, but it takes different messages for repeats, so only the same words count here.
-        current = list({open_memory.same_words(r["original_content"]): r["original_content"]
+        current = list({same_words(r["original_content"]): r["original_content"]
                         for r in reversed(store.get_active_records_for_task(task_id="kit"))
                         if r["origin"] == "user" and r["record_id"] != res["stored_ids"]["user_record_id"]
                         and r.get("redundancy_status") != "unnecessary_boilerplate"}.values())
@@ -346,7 +348,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("compare", help="what each memory sends for questions you asked, and with --go how the replies differ")
     p.add_argument("name")
     p.add_argument("--turns", default="last", help="last (default), all, or numbers such as 3,8")
-    p.add_argument("--memories", default="full,gate,open")
+    p.add_argument("--memories", default="full,gate")
     p.add_argument("--model", default=config.DEFAULT_MODEL)
     p.add_argument("--think", choices=("off", "low", "high"), help="default: MODEL_THINK in config.py")
     p.add_argument("--go", action="store_true", help="call the model and compare the replies")

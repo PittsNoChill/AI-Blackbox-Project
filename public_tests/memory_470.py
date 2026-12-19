@@ -7,7 +7,6 @@ that hold the answer in it? That is counted, not whether a model answers correct
     python memory_470.py longmemeval_s_cleaned.json                     all 470, about an hour
     python memory_470.py longmemeval_s_cleaned.json --every 10          47 of them
     python memory_470.py longmemeval_s_cleaned.json --part 1/4          split over four windows: 1/4, 2/4, 3/4, 4/4
-    python memory_470.py longmemeval_s_cleaned.json --profile stage7_v5 another version of the gate
 
 It can be stopped and started again: finished questions are kept in the --out folder.
 """
@@ -17,7 +16,6 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("data", help="longmemeval_s_cleaned.json")
-p.add_argument("--profile", default=None, help="version of the gate (default: the one in config.py)")
 p.add_argument("--out", default=str(HERE / "runs" / "memory_470"), help="folder for the results")
 p.add_argument("--part", default="1/1", help="which part of how many, for example 2/4")
 p.add_argument("--every", type=int, default=1, help="only every Nth question")
@@ -26,7 +24,7 @@ args = p.parse_args()
 
 sys.path.insert(0, str(REPO)); sys.dont_write_bytecode = True
 import config  # noqa: E402
-PROFILE = config.GATE_PROFILE = args.profile or config.GATE_PROFILE
+PROFILE = config.GATE_VERSION
 OUT = pathlib.Path(args.out).resolve() / PROFILE
 
 
@@ -52,7 +50,7 @@ def connect(*a, **k):
 sqlite3.connect = connect
 
 import gate, blackbox  # noqa: E402
-from context_gate import estimate_tokens  # noqa: E402
+from selection import estimate_tokens  # noqa: E402
 for m in list(sys.modules.values()):
     if getattr(m, "datetime", None) is real: m.datetime = Clock
 

@@ -1,20 +1,14 @@
 """
-Analyzer v2. Wraps stage6_6_experimental_analyzer (v1); analyzer.py is unchanged.
+How a message is filed: what kind it is, which facts it states, and which earlier message it repeats, contradicts or corrects. Fixed word
+patterns, no model. analyze_message() is what gate.py calls. It builds on analyzer.py.
 
-Three changes, all by word patterns, none judging what the user meant:
-
-1. Facts apart from questions. A message is split into sentences. Sentences ending in "?" and
-   sentences holding no fact are set aside. If fact sentences remain, the message is analyzed and
-   filed from those sentences only, so "Our supplier is X. Which supplier delivers?" is a fact.
-2. Correction cues scoped to a fact sentence. A cue ("instead of", "correction:", ...) counts only
-   inside a sentence that states a fact. Elsewhere it is ignored.
-3. Replacement limited to the same subject and attribute. A correction sentence replaces an earlier
-   fact only when both name the same attribute with a different value and their subjects (a named
-   project or place) do not differ. An earlier record is marked replaced only when every fact in it
-   has been replaced, by this correction or a newer one. Otherwise it stays active, and selection v2
-   leaves its replaced sentences out of the memory sent. Topic-word overlap never replaces anything.
-
-The fact patterns live here and are shared with stage7_experimental_selection.py (v2).
+1. A question followed only by "answer in two sentences" is still a question.
+2. Facts are filed apart from questions, so "Our supplier is X. Which supplier delivers?" is a fact.
+3. A correction replaces an earlier fact only when both name the same thing (a project, a place) and the same attribute, with another
+   value. An earlier message is marked as replaced only when every fact in it has been replaced. Otherwise it stays, and selection.py
+   leaves its replaced sentences out.
+4. Pasted code is reference, not claims. A message that is at least half code can't contradict or replace anything.
+5. The facts a project started with (baseline.py) are left out of all this.
 """
 from __future__ import annotations
 
@@ -24,13 +18,150 @@ from functools import lru_cache
 from typing import Any, Iterator, NamedTuple
 
 import analyzer
-from analyzer import STOPWORDS, compute_hash, extract_claims, normalize_text
-from stage6_6_experimental_analyzer import experimental_analyze_incoming_message
-from stage6_6_experimental_selection import STANDING_CUES
+from analyzer import STOPWORDS, analyze_incoming_message, compute_hash, extract_claims, has_negation, normalize_text
 
-ANALYZER_V2_VERSION = "stage7.experimental_analyzer.v2_2"
+
+# ----------------------------------------------------------------------------------------------------------
+# What a rule and a sentence look like
+# ----------------------------------------------------------------------------------------------------------
+
+STANDING_CUES = (
+    "hard rule", "whole project", "every later change", "from now on", "going forward",
+    "for all future", "all code", "nothing under",
+)
+SPACE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def sentences(text: str) -> list[str]:
+    return [s for s in SPACE_SPLIT_RE.split(" ".join((text or "").split())) if s]
+
+
+def standing_rule_sentences(text: str) -> list[str]:
+    return [s for s in sentences(text) if any(cue in s.lower() for cue in STANDING_CUES)]
+
+
+# ----------------------------------------------------------------------------------------------------------
+# A question that ends with how to answer it
+# ----------------------------------------------------------------------------------------------------------
+
+# Sentences that only tell the model HOW to answer, not WHAT is true.
+FORMAT_INSTRUCTION_STARTERS = (
+    "answer", "reply", "respond", "keep", "be brief", "be concise", "briefly",
+    "please answer", "please reply", "please respond", "please keep", "please be",
+    "in one", "in two", "in three", "in a few", "use bullet", "use a list",
+    "format", "limit", "no more than", "just give", "only give",
+)
+MAX_TRAILING_INSTRUCTION_WORDS = 25
+
+
+def _all_sentences(text: str) -> list[str]:
+    sentences: list[str] = []
+    current: list[str] = []
+    for ch in text:
+        current.append(ch)
+        if ch in ".!?":
+            s = "".join(current).strip()
+            if s:
+                sentences.append(s)
+            current = []
+    tail = "".join(current).strip()
+    if tail:
+        sentences.append(tail)
+    return sentences
+
+
+def looks_like_question_with_format_instructions(text: str) -> bool:
+    """
+    True when the message asks a question and everything after the last question mark
+    is only an answer-format instruction, for example 'Answer in two short sentences.'
+    Conservative: if anything after the last question mark could be a statement of fact,
+    the original classification is kept.
+    """
+    stripped = text.strip()
+    if "?" not in stripped or stripped.endswith("?"):
+        return False
+    trailing = stripped[stripped.rfind("?") + 1:].strip()
+    if not trailing:
+        return False
+    if len(trailing.split()) > MAX_TRAILING_INSTRUCTION_WORDS:
+        return False
+    if extract_claims(trailing):
+        return False
+    if has_negation(trailing):
+        return False
+    for sentence in _all_sentences(trailing):
+        lowered = " ".join(sentence.lower().split())
+        if not lowered.startswith(FORMAT_INSTRUCTION_STARTERS):
+            return False
+    return True
+
+
+def _basic_analysis(
+    content: str,
+    origin: str,
+    active_same_task_records: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Wraps analyzer.analyze_incoming_message without modifying it.
+    Only change: a user question followed solely by answer-format instructions is
+    treated as a question (as analyzer.py already does for messages ending in '?'),
+    so it is never compared against saved records for contradictions.
+    Corrections, boilerplate and real questions are returned unchanged.
+    """
+    base = analyze_incoming_message(
+        content=content,
+        origin=origin,
+        active_same_task_records=active_same_task_records,
+    )
+    if origin != "user" or base["info_type"] in ("question", "correction", "boilerplate"):
+        base["experimental_reclassified"] = False
+        return base
+    if not looks_like_question_with_format_instructions(content):
+        base["experimental_reclassified"] = False
+        return base
+
+    # Mirror analyzer.py's own question branch (priority 0.3, duplicate check only).
+    result = dict(base)
+    result.update(
+        {
+            "info_type": "question",
+            "claims": {},
+            "redundancy_status": "unique",
+            "priority_score": 0.3,
+            "version": 1,
+            "has_conflict": 0,
+            "duplicate_of_id": None,
+            "duplicate_relation": None,
+            "reinforce_target_id": None,
+            "contradictions": [],
+            "supersede_targets": [],
+            "notes": [],
+        }
+    )
+    for rec in active_same_task_records:
+        if rec.get("origin") == origin and rec.get("content_hash") == base["content_hash"]:
+            result["redundancy_status"] = "redundant_duplicate"
+            result["duplicate_of_id"] = rec["record_id"]
+            result["duplicate_relation"] = "duplicates"
+            result["notes"].append("Exact duplicate question of " + rec["record_id"][:8] + ".")
+            break
+    result["notes"].append(
+        "Stage 6.6 experimental: reclassified as question (question followed only by "
+        "answer-format instructions); original type " + str(base["info_type"]) + " and "
+        + str(len(base["contradictions"])) + " contradiction(s) discarded."
+    )
+    result["experimental_reclassified"] = True
+    result["original_info_type"] = base["info_type"]
+    result["original_contradictions"] = base["contradictions"]
+    return result
+
+
+# ----------------------------------------------------------------------------------------------------------
+# Facts, and what a correction replaces
+# ----------------------------------------------------------------------------------------------------------
+
+FACTS_VERSION = "stage7.experimental_analyzer.v2_2"
 CORRECTION_CUES = analyzer.CORRECTION_CUES          # the original cue list, used per sentence
-
 MONTHS = {
     "january", "february", "march", "april", "may", "june", "july", "august", "september",
     "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep",
@@ -68,7 +199,6 @@ ROLE_NOUNS = (
     "editor|host|sponsor|treasurer|secretary|president|chair|maintainer|reviewer"
 )
 NOT_A_NAME = {"The", "Our", "This", "That", "It", "He", "She", "They", "We", "I", "There", "Its", "Their", "My", "A", "An"}
-
 NAME = r"(?:[A-Z][\w'&-]*(?:\s+[A-Z][\w'&-]*){0,3})"
 VALUE = r"(?P<value>(?:[^,;!?]|(?<=\d),(?=\d))+?)"
 VALUE_END = (
@@ -80,7 +210,6 @@ VERB = (
     r"is|are|becomes|stays|remains|moves to|moved to|changes to|changed to|goes to)"
 )
 DET = r"(?:[Tt]he|[Oo]ur|[Ii]ts|[Tt]heir|[Mm]y)"
-
 # "the <attribute> [for|at <Name>] is <value>"
 ATTR_IS_RE = re.compile(
     rf"\b{DET}\s+(?:(?P<pre>{NAME})\s+)?(?P<attr>[a-z][\w-]*(?:\s+[a-z][\w-]*){{0,2}}?)"
@@ -157,10 +286,6 @@ class FactSentence(NamedTuple):
     is_correction: bool
     is_rule: bool
 
-
-# ----------------------------------------------------------------------
-# Patterns
-# ----------------------------------------------------------------------
 
 # A code block, from ``` to the closing ``` or to the end of the message. Used by correction_attrs.
 CODE_BLOCK_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
@@ -360,10 +485,6 @@ def replaces(new: Attr, old: Attr) -> bool:
     return same_attribute(new, old) and new.vnorm != old.vnorm
 
 
-# ----------------------------------------------------------------------
-# Replacement targets
-# ----------------------------------------------------------------------
-
 def _substantive(rec: dict[str, Any]) -> bool:
     return rec.get("origin") == "user" and rec.get("info_type") not in ("question", "boilerplate")
 
@@ -404,13 +525,9 @@ def compute_targets(new_attrs: list[Attr], records: list[dict[str, Any]]) -> tup
     return full, partial
 
 
-# ----------------------------------------------------------------------
-# The analyzer
-# ----------------------------------------------------------------------
-
 @contextmanager
 def _cues_off() -> Iterator[None]:
-    """Let analyzer.py file the text without its whole-message cue rule; v2 decides corrections."""
+    """Let analyzer.py file the text without its whole-message cue rule; corrections are decided here."""
     saved = analyzer.CORRECTION_CUES
     analyzer.CORRECTION_CUES = ()
     try:
@@ -419,24 +536,24 @@ def _cues_off() -> Iterator[None]:
         analyzer.CORRECTION_CUES = saved
 
 
-def analyze_incoming_message_v2(
+def _analyze_facts(
     content: str,
     origin: str,
     active_same_task_records: list[dict[str, Any]],
 ) -> dict[str, Any]:
     if origin != "user":
-        res = experimental_analyze_incoming_message(content, origin, active_same_task_records)
-        res["analyzer_v2"] = {"version": ANALYZER_V2_VERSION, "filed_from": "unchanged_non_user"}
+        res = _basic_analysis(content, origin, active_same_task_records)
+        res["analyzer_v2"] = {"version": FACTS_VERSION, "filed_from": "unchanged_non_user"}
         return res
 
     facts = message_facts(content)
     text = " ".join(f.text for f in facts) if facts else content
     with _cues_off():
-        res = experimental_analyze_incoming_message(text, origin, active_same_task_records)
+        res = _basic_analysis(text, origin, active_same_task_records)
     res["normalized_content"] = normalize_text(content)
     res["content_hash"] = compute_hash(res["normalized_content"])
     meta: dict[str, Any] = {
-        "version": ANALYZER_V2_VERSION,
+        "version": FACTS_VERSION,
         "filed_from": "fact_sentences" if facts else "whole_message",
         "fact_sentences": len(facts),
         "correction_sentences": sum(1 for f in facts if f.is_correction),
@@ -478,4 +595,77 @@ def analyze_incoming_message_v2(
     if facts and text != content:
         res["notes"] = list(res.get("notes", [])) + [f"v2: filed from {len(facts)} fact sentence(s); other sentences set aside."]
     res["analyzer_v2"] = meta
+    return res
+
+
+# ----------------------------------------------------------------------------------------------------------
+# Code
+# ----------------------------------------------------------------------------------------------------------
+
+FILING_VERSION = "stage7.v4_coding_memory.v1_4"
+REFERENCE_CODE_SHARE = 0.5
+REFERENCE_TYPE = "reference"
+FENCE_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
+CODING_TURN_RE = re.compile(
+    r"```|\b[\w./-]+\.cs\b|\bpublic\s+(?:static\s+|sealed\s+|abstract\s+|readonly\s+)*(?:class|struct|enum|interface|record)\b")
+# The other languages of code_languages.py. A product such as Node.js is not a file.
+OTHER_CODE_RE = re.compile(
+    r"(?i:(?<![\w.])(?!(?:node|vue|next|nuxt|nest|three|react|express|discord|chart|d3|p5|alpine|ember|backbone|moment|day|socket\.io)\.js\b)"
+    r"[\w./-]*\w[\w-]+\.(?:py|js|mjs|ts|mts|java|cpp|hpp|h)\b(?!\.\w))"
+    r"|^[ \t]*(?:async[ \t]+)?def[ \t]+\w+\(|^[ \t]*#include[ \t]*[<\"]|^[ \t]*export[ \t]+(?:default[ \t]+)?(?:async[ \t]+)?(?:function|class|const|interface|type)[ \t]+\w",
+    re.M)
+SESSION_RULE_RE = re.compile(r"\bhouse rules?\b|\bfor this session\b|\bfor all the\b|\bwhole project\b", re.I)
+CODE_STOP = set("""the a an and or of to in on for with from by is are was were be been it its this that these those as at we you
+i our your their they them he she his her not no yes but if then than so do does did done have has had will would can could
+should may might just also any all each every one two three into out over under more less most least very same other such
+here there what which who whom whose when where why how about after before between per via new use used using file files
+public static class struct enum void return int double string bool var list null true false get set core""".split())
+CODE_TOKEN_RE = re.compile(r"[a-z][a-z0-9]+")
+
+
+def code_share(text: str) -> float:
+    return sum(len(m.group(0)) for m in FENCE_RE.finditer(text)) / max(1, len(text))
+
+
+def is_reference(text: str) -> bool:
+    return "```" in text and code_share(text) >= REFERENCE_CODE_SHARE
+
+
+def is_coding_turn(prompt: str) -> bool:
+    return bool(CODING_TURN_RE.search(prompt) or OTHER_CODE_RE.search(prompt))
+
+
+def code_words(text: str) -> set[str]:
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text))
+    out = set()
+    for w in CODE_TOKEN_RE.findall(spaced.lower()):
+        if len(w) < 3 or w in CODE_STOP:
+            continue
+        out.add(w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w)
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------
+# The filing of a message
+# ----------------------------------------------------------------------------------------------------------
+
+
+def analyze_message(content: str, origin: str, active_same_task_records: list[dict[str, Any]]) -> dict[str, Any]:
+    active_same_task_records = [r for r in active_same_task_records if not str(r.get("source", "")).startswith("baseline:")]     # general facts, see baseline.py
+    others = [r for r in active_same_task_records if r.get("info_type") != REFERENCE_TYPE]
+    if origin != "user" or not is_reference(content):
+        res = _analyze_facts(content, origin, others)
+        res["analyzer_v4"] = {"version": FILING_VERSION, "reference": False,
+                              "reference_records_ignored": len(active_same_task_records) - len(others)}
+        return res
+    refs = [r for r in active_same_task_records if r.get("info_type") == REFERENCE_TYPE]
+    res = _analyze_facts(content, origin, refs)     # duplicate filing among references only
+    res["info_type"] = REFERENCE_TYPE
+    res["has_conflict"] = False
+    res["contradictions"] = []
+    res["supersede_targets"] = []
+    res["reinforce_target_id"] = None
+    res["claims"] = type(res.get("claims") or {})()
+    res["notes"] = list(res.get("notes") or []) + [f"v4: filed as reference (code share {code_share(content):.2f})"]
+    res["analyzer_v4"] = {"version": FILING_VERSION, "reference": True, "code_share": round(code_share(content), 2)}
     return res

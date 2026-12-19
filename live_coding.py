@@ -6,9 +6,9 @@ One turn:
   1. Sync: every Core/*.cs file in the workspace whose text differs from its latest stored
      version is stored as a new code_file version, so hand edits reach the model.
   2. Gate: the prompt goes through the live gate.process_prompt unchanged (analysis, storage,
-     memory selection, lifecycle logging, exchange log) under the installed profile.
+     memory selection, lifecycle logging, exchange log) .
   3. Code channel: just before the model call, the format system prompt is put first and the code
-     channel (stage6_6_code_context_v4) goes in as a user message before the prompt. The call itself is the live send_chat (think false,
+     channel (code_context.py) goes in as a user message before the prompt. The call itself is the live send_chat (think false,
      num_ctx at least config.MODEL_WINDOW, num_predict 6,144).
   4. Stage: the reply's FILE and DELETE blocks are applied to a copy of the workspace. Only .cs
      files directly under Core/ are allowed; Core/Core.csproj is never written.
@@ -51,9 +51,7 @@ sys.path.insert(0, str(ROOT))
 import code_languages as languages  # noqa: E402
 import config  # noqa: E402
 import gate  # noqa: E402
-import stage6_6_experimental_code_context as codectx  # noqa: E402
-import stage6_6_code_context_v4 as codectx4  # noqa: E402
-import stage7_v5_followup as followup  # noqa: E402
+import code_context  # noqa: E402
 from baseline import FACTS_HEADER  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 
@@ -205,7 +203,7 @@ def safe_task_dir(task_id: str) -> str:
 
 def shares_folder_with(db_path: Path, task_id: str) -> str | None:
     """Another task whose stored code belongs to the folder this task would use ("my app" and "my_app"), or None."""
-    suffix = codectx.files_task_id("")
+    suffix = code_context.files_task_id("")
     con = sqlite3.connect(db_path)
     try:
         tasks = [t[:-len(suffix)] for (t,) in con.execute("SELECT DISTINCT task_id FROM context_records") if t.endswith(suffix)]
@@ -230,26 +228,24 @@ def create_workspace(path: Path) -> None:
 
 def base_coding_messages(system_prompt: str, messages: list[dict[str, str]], db_path: Path, task_id: str,
                          prompt: str, last_feedback: str, last_written: list[str]) -> tuple[list[dict[str, str]], int, dict[str, Any]]:
-    """The messages for a coding turn: the format system prompt first, the gate's messages, and code channel v4
+    """The messages for a coding turn: the format system prompt first, the gate's messages, and the project's code
     just before the prompt. num_ctx is raised (to at most the model window) while the code budget would be under 3,000
     tokens."""
     base = [{"role": "system", "content": system_prompt}] + list(messages)
-    num_ctx = codectx4.coding_num_ctx(config.MODEL_NUM_CTX, base,
-                                      codectx4.relevant_file_count(db_path, task_id, prompt, last_feedback, last_written))
-    budget = codectx4.code_budget(num_ctx, base)
+    num_ctx = code_context.coding_num_ctx(config.MODEL_NUM_CTX, base,
+                                      code_context.relevant_file_count(db_path, task_id, prompt, last_feedback, last_written))
+    budget = code_context.code_budget(num_ctx, base)
     memory = "\n".join(m["content"].partition(FACTS_HEADER)[0] for m in messages[:-1] if m.get("role") == "system")     # facts about the language name no file
-    channel = codectx4.build_code_channel(db_path, task_id, prompt, last_feedback, last_written, budget,
+    channel = code_context.build_code_channel(db_path, task_id, prompt, last_feedback, last_written, budget,
                                           query_extra=memory)
-    return codectx4.inject_code_channel(base, channel["text"]), num_ctx, channel
+    return code_context.inject_code_channel(base, channel["text"]), num_ctx, channel
 
 
 def build_coding_messages(system_prompt: str, messages: list[dict[str, str]], db_path: Path, task_id: str,
                           prompt: str, last_feedback: str, last_written: list[str]) -> tuple[list[dict[str, str]], int, dict[str, Any]]:
-    """base_coding_messages, plus the last attempt when the user rejected it (gate profile stage7_v5 and later)."""
+    """base_coding_messages, plus the last attempt when the user rejected it."""
     final, num_ctx, channel = base_coding_messages(system_prompt, messages, db_path, task_id, prompt, last_feedback, last_written)
-    if gate.GATE_PROFILE in ("stage7_v5", "stage7_v6", "stage7_v7", "stage7_v8"):
-        return followup.with_last_attempt(final, num_ctx, channel, db_path, task_id, last_feedback)
-    return final, num_ctx, channel
+    return code_context.with_last_attempt(final, num_ctx, channel, db_path, task_id, last_feedback)
 
 
 def workspace_namespace(path: Path) -> str:
@@ -459,14 +455,14 @@ class CodingSession:
 
     # -- step 1: sync hand edits ---------------------------------------
     def sync_workspace(self, exchange_id: str = "workspace_sync") -> list[str]:
-        current = {name: rec for name, rec in codectx._current_file_records(self.store, self.task_id).items()}
+        current = {name: rec for name, rec in code_context._current_file_records(self.store, self.task_id).items()}
         on_disk = core_files(self.workspace)
         changed = {n: t for n, t in on_disk.items()
                    if n not in current or current[n]["info_type"] != "code_file" or current[n]["original_content"] != t}
         gone = [n for n, rec in current.items() if rec["info_type"] == "code_file" and n not in on_disk]
         if not changed and not gone:
             return []
-        stored = codectx.store_file_versions(self.db_path, self.task_id, exchange_id,
+        stored = code_context.store_file_versions(self.db_path, self.task_id, exchange_id,
                                              {"files": changed, "deletes": gone})
         # Hand edits are the user's: mark the new versions as user-origin, confirmed.
         con = sqlite3.connect(self.db_path)
@@ -474,7 +470,7 @@ class CodingSession:
             for name in list(changed) + gone:
                 con.execute("UPDATE context_records SET origin='user', epistemic_status='confirmed' "
                             "WHERE task_id=? AND source=? AND exchange_id=? AND is_superseded=0",
-                            (codectx.files_task_id(self.task_id), codectx.FILE_SOURCE_PREFIX + name, exchange_id))
+                            (code_context.files_task_id(self.task_id), code_context.FILE_SOURCE_PREFIX + name, exchange_id))
             con.commit()
         finally:
             con.close()
@@ -545,7 +541,7 @@ class CodingSession:
                 (core / name).write_text(code, encoding="utf-8")
             for name in parsed["deletes"]:
                 (core / name).unlink(missing_ok=True)
-            stored_versions = codectx.store_file_versions(self.db_path, self.task_id, staged["exchange_id"], parsed)
+            stored_versions = code_context.store_file_versions(self.db_path, self.task_id, staged["exchange_id"], parsed)
         build = staged["build"] or {"ok": True, "errors": [], "seconds": 0}
         feedback = feedback_text(staged["turn"], parsed, build, staged["tests"], decision, self.lang)
         rec = self.store.store_record(
@@ -562,8 +558,8 @@ class CodingSession:
         self.last_written = sorted(parsed["files"]) if decision == "applied" else []
         entry = {
             "version": LIVE_CODING_VERSION,
-            "code_context_version": codectx4.CODE_CONTEXT_V4_VERSION,
-            "gate_profile": gate.GATE_PROFILE,
+            "code_context_version": code_context.CODE_CONTEXT_VERSION,
+            "gate_profile": gate.GATE_VERSION,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "task_id": self.task_id,
             "workspace": str(self.workspace),
@@ -637,7 +633,7 @@ def show_staged(staged: dict[str, Any], out: Callable[[str], None] = print) -> N
 
 def interactive(session: CodingSession) -> int:
     print(f"Live coding {LIVE_CODING_VERSION} | task {session.task_id} | workspace {session.workspace}")
-    print(f"Database {session.db_path} | gate profile {gate.GATE_PROFILE} | turns so far {session.turn}")
+    print(f"Database {session.db_path} | gate version {gate.GATE_VERSION} | turns so far {session.turn}")
     print("Type a request, or /files, /diff, /build, /help, /quit.")
     last_diff = ""
     while True:

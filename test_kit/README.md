@@ -1,6 +1,6 @@
 # Test kit
 
-Talk to the model, then see whether its memory kept what matters. There is nothing to fill in: a session starts empty,
+Talk to the model, then see whether the gate kept what matters. There is nothing to fill in: a session starts empty,
 and every exchange is captured as you go. Chat, code or anything else works the same way.
 
 ```bash
@@ -22,9 +22,7 @@ would have sent, and which of your earlier messages it left out. It uses your la
 | `--memories` | What the model gets |
 | --- | --- |
 | `full` | The whole conversation, as without a gate |
-| `gate` | What the installed gate picks (`GATE_PROFILE` in `config.py`) |
-| `gate-v5` | Experimental, not the installed `stage7_v5`: `stage7_v4` with the conflict scope |
-| `open` | Experimental: everything you said that still holds, then the newest replies |
+| `gate` | What the gate picks |
 
 With `--go` you see the replies in random order without names, and pick the best. Nobody has to write down what a good
 answer is. The table, every prompt and every reply are saved in `runs/`.
@@ -32,21 +30,15 @@ answer is. The table, every prompt and every reply are saved in `runs/`.
 A message counts as kept when at least one of its sentences was sent. Left out isn't always bad: small talk is better
 left out. A rule or a correction isn't.
 
-## The open memory
+## What the gate can miss
 
-The installed gate (`stage7_v8`) finds messages by the words they share with your question, and always sends the last exchange, or more while they are short. It can
+The gate finds messages by the words they share with your question, and always sends the last exchange, or more while they are short. It can
 still lose messages it should keep:
 
 - **Other words.** Ask about "sending something back" a long while later, and it doesn't find "the return window is 30 days".
 - **Coding projects.** Once a project has stored code files, the memory gets less room, about 2,300 tokens, because the code needs it.
 
-`open` ([stage7_open_memory.py](../stage7_open_memory.py)) sends all you said that still holds while it fits, whatever the
-subject. Corrected values are left out. Your messages go first and the AI's replies fill the rest. It isn't installed;
-try it with `talk NAME --memory open`.
-
-It has a limit of about 2,000 tokens, or some 40 short messages. Past that it has to choose: rules and decisions that fit
-your question, plus the last exchange. It can then miss a message that shares no word with your question. It also sends
-more than the gate does in short conversations, up to that limit.
+To compare the gate with a selection of your own, write a function like `select_and_build_context` in [selection.py](../selection.py) and add it to `MEMORIES` in `kit.py`.
 
 ## Filling a session from another program
 

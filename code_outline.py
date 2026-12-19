@@ -1,5 +1,5 @@
 """
-Shortening large files in the languages other than C#, OUTLINE_VERSION below. For C# this is stage6_6_code_context_v4.split_units.
+Shortening large files in the languages other than C#, OUTLINE_VERSION below. For C# this is code_context.split_units.
 
 split_units cuts a file into pieces that are whole lines: 'open' (the head of a class or namespace), 'member' (a function, a field, an
 import), 'close' and 'tail'. Joining the text of all pieces gives the file back exactly. render then shows every piece the rest of the

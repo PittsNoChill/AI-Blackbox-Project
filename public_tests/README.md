@@ -16,7 +16,7 @@ python memory_470.py longmemeval_s_cleaned.json                 # all 470, about
 ```
 
 At the end it compares each question with [our published result](../results/longmemeval_470.csv). We ran this script ourselves on 2026-12-19: 407 of 470, and the same
-result on every question. It shows 2,267 tokens on average, for the question itself. Our results page says 2,242, the average over the last 21 messages of each chat. `--profile stage7_v5` tests another version of the gate, and `--part 1/4` splits the work over
+result on every question. It shows 2,267 tokens on average, for the question itself. Our results page says 2,242, the average over the last 21 messages of each chat. `--part 1/4` splits the work over
 several windows. Stop it whenever you like: it goes on where it was.
 
 **What counts as sent:** a message that holds the answer is in the text for the model, either word for word or shortened with every word of the answer still in it. It doesn't show whether a model would

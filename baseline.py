@@ -2,12 +2,12 @@
 
 What it does: every paragraph of a file in baseline/ becomes one ordinary record in the project's memory, before the first message. A fact
 is only sent when it fits the message. No AI is involved, and the files are only read.
- - The user's messages come first. They are picked exactly as without the facts (stage7_v8_one); then facts() adds the facts that match
+ - The user's messages come first. They are picked exactly as without the facts (selection.py); then facts() adds the facts that match
    best, at most FACTS_MAX and FACTS_MAX_TOKENS, under a heading that says they aren't from the user.
  - A fact that talks about something the user clearly corrected isn't sent.
  - Entries are filed as plain statements with origin "external", and the analyzer leaves them out, so they can't become rules, and the user's
    messages are never filed as repeats or contradictions of them.
- - Each file has a starting priority below 1 ("# priority: 0.44"). stage7_v8 doesn't use it; the older versions do. They also send the search words.
+ - Each file can have a starting priority below 1 ("# priority: 0.44"). It is stored, but the gate doesn't use it.
 Usage:  python3 baseline.py check FILE ...            what is wrong with a file, entry by entry
         python3 baseline.py load TASK FILE ... [--db PATH]   fill a project that has no messages yet
 """
@@ -23,13 +23,11 @@ import code_languages as languages
 
 from analyzer import compute_similarity
 from config import SIMILARITY_REDUNDANCY_THRESHOLD
-from stage7_v4_coding_memory import analyze_incoming_message_v4
-from stage6_6_experimental_selection import STANDING_CUES
-from stage7_v4_coding_memory import HOUSE_RE
+from filing import SESSION_RULE_RE, STANDING_CUES, analyze_message
 
 BASELINE_VERSION = "baseline.v4"
 SOURCE_PREFIX = "baseline:"
-MAX_CHARS = 220                     # the gate sends records up to this length unchanged (VERBATIM_CHAR_LIMIT)
+MAX_CHARS = 220                     # the gate sends records up to this length unchanged
 MAX_ENTRIES = 200
 DEFAULT_PRIORITY = 0.44
 FOLDER = Path(__file__).resolve().parent / "baseline"
@@ -105,9 +103,9 @@ def check_entries(entries: list[str], others: list[str] = ()) -> list[str]:
         low, why = e.lower(), []
         if len(e) > MAX_CHARS:
             why.append(f"{len(e)} characters, over {MAX_CHARS}")
-        if any(c in low for c in STANDING_CUES) or HOUSE_RE.search(e):
+        if any(c in low for c in STANDING_CUES) or SESSION_RULE_RE.search(e):
             why.append("has a phrase that pins a rule")
-        res = analyze_incoming_message_v4(content=e, origin="user", active_same_task_records=[])
+        res = analyze_message(content=e, origin="user", active_same_task_records=[])
         if res["info_type"] in ("question", "boilerplate", "correction", "reference"):
             why.append(f"would be filed as a {res['info_type']}")
         if res["claims"]:
@@ -151,18 +149,18 @@ def for_language(language: str) -> list[Path]:
 
 
 def facts(records: list[dict[str, Any]], query: str, newer: list) -> list[dict[str, Any]]:
-    """The facts that fit the message, best first. newer: the user's clear corrections, as stage7_v6_window finds them."""
-    import stage7_v6_window as v6
-    query = " ".join(w for w in v6.WORD_RE.findall(query.lower()) if w.replace("'", "") not in FILLER)
-    mix = v6.Mix([r for r in records if is_baseline(r) and not int(r.get("is_superseded", 0))], query)
+    """The facts that fit the message, best first. newer: the user's clear corrections, as selection.py finds them."""
+    import selection                                        # here, because selection.py imports this file
+    query = " ".join(w for w in selection.WORD_RE.findall(query.lower()) if w.replace("'", "") not in FILLER)
+    mix = selection.WordMatch([r for r in records if is_baseline(r) and not int(r.get("is_superseded", 0))], query)
     picked, used = [], 0
     for rec in mix.hits:
         if len(picked) == FACTS_MAX or mix.score[rec["record_id"]] < FACTS_FLOOR * mix.score[mix.hits[0]["record_id"]]:
             break
-        words = set(v6._words(shown(rec["original_content"])))
+        words = set(selection._words(shown(rec["original_content"])))
         if any(a.core and a.core <= words for _, _, attrs in newer for a in attrs):
             continue
-        cost = v6.estimate(shown(rec["original_content"])) + 2
+        cost = selection.estimate_tokens(shown(rec["original_content"])) + 2
         if used + cost <= FACTS_MAX_TOKENS:
             picked.append(rec)
             used += cost

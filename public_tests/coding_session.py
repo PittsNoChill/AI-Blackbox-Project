@@ -34,7 +34,7 @@ import config  # noqa: E402
 config.MODEL_WINDOW = args.window                          # before the gate is loaded: it sizes itself to the window
 MODEL = args.model or config.DEFAULT_MODEL
 import gate, live_coding as lc  # noqa: E402
-lc.codectx4.NUM_CTX_MAX = args.window                      # the gate may not take a larger window than the other way gets
+lc.code_context.NUM_CTX_MAX = args.window                      # the gate may not take a larger window than the other way gets
 
 SCRIPT = json.loads((PROJECT / "messages.json").read_text(encoding="utf-8"))
 RULES = json.loads((PROJECT / "rules.json").read_text(encoding="utf-8"))["rules"]
@@ -160,7 +160,7 @@ def play(way, seed, replay=False, upto=30, say=True):
             rows.append(row)
             if say: print(f"{way:4}  message {t['turn']:2}  {decision:8}  read {c['read']:6}  wrote {c['written']:5}  {c['seconds']:6} s"
                           + (f"  hidden tests {row['hidden']['passed']} of {row['hidden']['total']}" if "hidden" in row else ""), flush=True)
-        return {"way": way, "model": MODEL, "window": args.window, "seed": seed, "gate": config.GATE_PROFILE, "messages": len(rows), "rows": rows, "files": lc.core_files(s.ws)}
+        return {"way": way, "model": MODEL, "window": args.window, "seed": seed, "gate": config.GATE_VERSION, "messages": len(rows), "rows": rows, "files": lc.core_files(s.ws)}
     finally:
         gate.send_chat = real; shutil.rmtree(folder, ignore_errors=True)
 

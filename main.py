@@ -4,9 +4,7 @@ import sys
 from blackbox import SQLiteBlackbox
 from config import (
     DEFAULT_MODEL,
-    DEFAULT_RETRIEVAL_LIMIT,
     DEFAULT_TASK_ID,
-    REASONING_CONTEXT_TOKEN_BUDGET,
 )
 from gate import process_prompt
 from ollama_client import OllamaClientError
@@ -39,19 +37,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--limit",
         type=int,
-        default=DEFAULT_RETRIEVAL_LIMIT,
-        help=f"With --inspect: how many records to show, at least 15. Otherwise the most items to send, which the current gate version sets by itself (default: {DEFAULT_RETRIEVAL_LIMIT}).",
-    )
-    parser.add_argument(
-        "--budget",
-        type=int,
-        default=REASONING_CONTEXT_TOKEN_BUDGET,
-        help=f"Token budget for what is sent from memory. The current gate version sets its own (default: {REASONING_CONTEXT_TOKEN_BUDGET}).",
-    )
-    parser.add_argument(
-        "--cross-task",
-        action="store_true",
-        help="Allow the adaptive gate to search across all tasks instead of scoping to --task.",
+        default=15,
+        help="With --inspect: how many records to show, at least 15.",
     )
     parser.add_argument(
         "--show-context",
@@ -268,9 +255,6 @@ def main() -> int:
             model=args.model,
             bypass=args.bypass,
             task_id=args.task,
-            retrieval_limit=args.limit,
-            token_budget=args.budget,
-            cross_task=args.cross_task,
         )
     except OllamaClientError as exc:
         print(file=sys.stderr)

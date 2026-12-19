@@ -1,21 +1,21 @@
 """
-Code channel v4: excerpts instead of outlines, a header that says so, and a budget floor.
+The project's code: how files are stored, and how they are sent in coding mode. Used by live_coding.py.
 
-Wraps stage6_6_experimental_code_context.py (v3, unchanged). Used by live_coding.py.
+Storing. Every version of a file the model writes is kept in the memory under a separate name ("<project>::files"), so the code stays out of
+the selection. A new version replaces the one before it.
 
-Why: in a small window, large files (15k-49k chars) reached the model as a bare outline of public
-declarations. The outline has no comments and no bodies and never says it is all the model gets, so
-the model could ask for the whole file and write no code.
+Sending. Files the message is about come first: named in it, with build errors, using a type it names, or changed last turn. Also a file that
+holds a number the message names, so "the default stack limit is 64, not 99" finds the file with the 99. They go out in full while that
+fits. A file that doesn't fit goes as an excerpt: every public member by its declaration and the first line of its comment, and the members
+this message most likely needs in full. The text says so, and asks the model not to ask for the rest. The other files follow in the
+smallest form. The latest build and test result goes along, and there is room left for the answer.
 
-E1 excerpts: a file that does not fit in full is sent as an excerpt. Every public member shows its
-    declaration and the first line of its doc comment; the members the turn most likely needs
-    (ranked against the prompt and the memory channel's text) are shown in full; left-out parts are
-    marked "// ...". Fallbacks, in order: excerpt without comments, the v3 outline, omitted.
-E2 header: when any file is an excerpt the channel says so, that the real files are unchanged, and
-    to write against what is shown without asking for the rest. With no excerpt the text is v3's.
-E3 budget floor: coding_num_ctx raises num_ctx in 4,096 steps (to at most NUM_CTX_MAX) while the code
-    budget would be under 3,000 tokens.
+Room. coding_num_ctx asks for a larger window, in steps and up to NUM_CTX_MAX, while there would be under 3,000 tokens for a file.
+
+The last attempt. When the user didn't apply the files of the last reply, they are shown once more, marked as not applied.
 """
+from __future__ import annotations
+
 import math
 import re
 from pathlib import Path
@@ -24,24 +24,213 @@ from typing import Any
 import code_languages as languages
 import code_outline
 import config
-import stage6_6_experimental_code_context as v3
+import selection
 from blackbox import SQLiteBlackbox
 
-CODE_CONTEXT_V4_VERSION = "stage6_6.code_context_v4.v3"   # v2: budget floor per relevant file; v3: every relevant file placed before any goes in full
+
+# ----------------------------------------------------------------------------------------------------------
+# Files: storing, ranking, outlines
+# ----------------------------------------------------------------------------------------------------------
+
+OUTPUT_SHARE = 0.40        # share of num_ctx kept free for the model's answer
+CHARS_PER_TOKEN = 3.5      # estimate for C#; the gate's estimate_tokens is tuned for prose
+MIN_BUDGET_TOKENS = 200
+FILE_SOURCE_PREFIX = "file:Core/"
+IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+DECLARED_TYPE_RE = re.compile(r"\b(?:class|struct|enum|interface|record)\s+([A-Za-z_][A-Za-z0-9_]*)")
+ERROR_FILE_RE = re.compile(r"(?:Core/)?([A-Za-z_][A-Za-z0-9_.-]*\." + languages.EXT_RE + r")\(\d+,\d+\): error")
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+STRING_RE = re.compile(r'@?"(?:[^"\\\n]|\\.)*"')
+NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_.])\d{2,}(?![A-Za-z0-9_])")
+DECL_START = ("public ", "internal ", "protected ")
+ACCESSOR_RE = re.compile(r"\{\s*(?:(?:public|private|protected|internal)\s+)?(?:get|set|init)\b[^}]*\}")
+
+
+def files_task_id(task_id: str) -> str:
+    return task_id + "::files"
+
+
+def estimate_code_tokens(text: str) -> int:
+    return math.ceil(len(text) / CHARS_PER_TOKEN)
+
+
+def code_budget(num_ctx: int, other_messages: list[dict[str, str]]) -> int:
+    """Tokens left for the code channel after the other messages and the answer reserve."""
+    used = sum(estimate_code_tokens(m["content"]) for m in other_messages)
+    return max(MIN_BUDGET_TOKENS, int(num_ctx * (1.0 - OUTPUT_SHARE)) - used)
+
+
+def strip_comments(code: str) -> str:
+    """Remove comments and string literals, keeping line breaks, so prose is not read as code."""
+    code = BLOCK_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), code)
+    code = LINE_COMMENT_RE.sub("", code)
+    return STRING_RE.sub('""', code)
+
+
+def _current_file_records(store: SQLiteBlackbox, task_id: str) -> dict[str, dict[str, Any]]:
+    """Latest non-superseded record per file name, including deletion records."""
+    current: dict[str, dict[str, Any]] = {}
+    for rec in store.get_all_records():
+        if rec["task_id"] != files_task_id(task_id) or int(rec.get("is_superseded", 0)) == 1:
+            continue
+        source = rec.get("source") or ""
+        if source.startswith(FILE_SOURCE_PREFIX):
+            name = source[len(FILE_SOURCE_PREFIX):]
+            if name not in current or int(rec.get("version", 0)) >= int(current[name].get("version", 0)):
+                current[name] = rec
+    return current
+
+
+def store_file_versions(conv_db: Path, task_id: str, exchange_id: str, parsed: dict[str, Any]) -> list[str]:
+    """Store each written or deleted file as a new version that supersedes the previous one."""
+    store = SQLiteBlackbox(db_path=conv_db)
+    current = _current_file_records(store, task_id)
+    changes = [(name, code, "code_file") for name, code in parsed["files"].items()]
+    changes += [(name, "(deleted)", "code_file_deleted") for name in parsed["deletes"]]
+    stored: list[str] = []
+    for name, content, info_type in changes:
+        prev = current.get(name)
+        if info_type == "code_file_deleted" and (prev is None or prev["info_type"] != "code_file"):
+            continue                       # nothing to delete
+        if prev is not None and prev["original_content"] == content and prev["info_type"] == info_type:
+            continue                       # unchanged
+        version = int(prev["version"]) + 1 if prev is not None else 1
+        rec = store.store_record(
+            exchange_id=exchange_id,
+            original_content=content,
+            source=FILE_SOURCE_PREFIX + name,
+            origin="model",
+            info_type=info_type,
+            epistemic_status="uncertain",
+            task_id=files_task_id(task_id),
+            version=version,
+            priority_score=0.5,
+        )
+        if prev is not None:
+            store.supersede_record(prev["record_id"], rec["record_id"])
+            store.add_relationship(rec["record_id"], prev["record_id"], "supersedes")
+        current[name] = rec
+        stored.append(f"{name} v{version}" + (" (deleted)" if info_type == "code_file_deleted" else ""))
+    return stored
+
+
+def _outline_member(stripped: str) -> str:
+    """One public declaration line with its body dropped."""
+    accessors = ACCESSOR_RE.search(stripped)
+    if accessors:                                      # property with accessor list: keep it
+        return stripped[: accessors.end()]
+    arrow = stripped.find("=>")
+    if arrow >= 0:
+        before = stripped[:arrow].rstrip()
+        eq = before.find(" = ")
+        paren = before.find("(")
+        if eq >= 0 and (paren < 0 or eq < paren):      # field initialised with a lambda (not a default parameter)
+            return before[:eq] + ";"
+        if "(" in before:                              # expression-bodied method
+            return before + ";"
+        return before + " { get; }"                    # expression-bodied property
+    if "{" in stripped:
+        head = stripped.partition("{")[0]
+        if re.search(r"\benum\b", head):               # one-line enum: keep its members
+            return stripped
+        return head.rstrip()
+    return stripped
+
+
+def outline(code: str) -> str:
+    """Public declarations only, bodies dropped. Constants keep their values; enum and
+    interface members are kept."""
+    lines = []
+    member_block = 0          # > 0 while inside a multi-line enum or interface body
+    pending_block = False     # an enum/interface was declared; its "{" may be on the next line
+    for raw in strip_comments(code).splitlines():
+        line = raw.rstrip()
+        stripped = line.lstrip()
+        if not stripped:
+            continue
+        indent = line[: len(line) - len(stripped)]
+        if member_block or pending_block:
+            if pending_block and stripped.startswith("{"):
+                pending_block = False
+                member_block = 1
+                stripped = stripped[1:].strip()
+                if not stripped:
+                    continue
+            if member_block:
+                if not stripped.startswith("}"):
+                    lines.append(indent + stripped)
+                member_block += stripped.count("{") - stripped.count("}")
+                if member_block <= 0:
+                    member_block = 0
+                continue
+        if not stripped.startswith(DECL_START):
+            continue
+        head = stripped.split("{", 1)[0]
+        is_block = re.search(r"\b(?:enum|interface)\b", head) is not None
+        lines.append(indent + _outline_member(stripped))
+        if is_block:
+            opens, closes = stripped.count("{"), stripped.count("}")
+            if opens == 0:
+                pending_block = True
+            elif opens > closes:
+                member_block = opens - closes
+    return "\n".join(lines) + "\n"
+
+
+def rank_files(files: dict[str, str], prompt: str, feedback: str, last_written: list[str],
+               recency: dict[str, int] | None = None) -> list[tuple[str, int, list[str]]]:
+    prompt_ids = set(IDENT_RE.findall(prompt))
+    prompt_numbers = set(NUMBER_RE.findall(prompt))
+    recency = recency or {}
+    error_files = set(ERROR_FILE_RE.findall(feedback or ""))
+    code_only = {name: strip_comments(code) if name.endswith(".cs") else code_outline.mask(code, languages.of_file(name).id) for name, code in files.items()}
+    declared = {name: set(DECLARED_TYPE_RE.findall(code)) if name.endswith(".cs") else code_outline.declared(files[name], languages.of_file(name).id)
+                for name, code in code_only.items()}
+    named_types = {t for types in declared.values() for t in types if t in prompt_ids}
+    ranked = []
+    for name in files:
+        score, reasons = 0, []
+        if name.rsplit(".", 1)[0] in prompt_ids or declared[name] & prompt_ids or (not name.endswith(".cs") and name in prompt):
+            score += 4
+            reasons.append("named in the turn")
+        if name in error_files:
+            score += 3
+            reasons.append("has build errors")
+        if named_types and not (declared[name] & named_types) and set(IDENT_RE.findall(code_only[name])) & named_types:
+            score += 2
+            reasons.append("uses a named type")
+        if name in last_written:
+            score += 1
+            reasons.append("changed last turn")
+        if prompt_numbers & set(NUMBER_RE.findall(code_only[name])):
+            score += 1
+            reasons.append("contains a value named in the turn")
+        ranked.append((name, score, reasons))
+    ranked.sort(key=lambda item: (-item[1], -recency.get(item[0], -1), item[0]))
+    return ranked
+
+
+def inject_code_channel(messages: list[dict[str, str]], channel_text: str) -> list[dict[str, str]]:
+    """Insert the code channel as a user message just before the final message (the turn's prompt)."""
+    block = {"role": "user", "content": channel_text}
+    if not messages:
+        return [block]
+    return messages[:-1] + [block, messages[-1]]
+
+
+# ----------------------------------------------------------------------------------------------------------
+# Excerpts, and the part of the message that holds the code
+# ----------------------------------------------------------------------------------------------------------
+
+CODE_CONTEXT_VERSION = "stage6_6.code_context_v4.v3"
 CODE_FLOOR_TOKENS = 3000
 NUM_CTX_STEP = 4096
 NUM_CTX_MAX = max(16384, config.MODEL_WINDOW)      # follows the window
 DOC_LINE_MAX = 140
 FIELD_LINE_MAX = 200
 BM25_K1, BM25_B = 1.2, 0.75
-
-estimate_code_tokens = v3.estimate_code_tokens
-code_budget = v3.code_budget
-inject_code_channel = v3.inject_code_channel
-store_file_versions = v3.store_file_versions
-
 CONTAINER_RE = re.compile(r"\b(?:namespace|class|struct|interface|record)\b")
-IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 WORD_SPLIT_RE = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
 ATTR_RE = re.compile(r"^\s*(?:\[[^\]]*\]\s*)+")
 METHOD_NAME_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^()]*>)?\s*\(")
@@ -54,7 +243,6 @@ STOP = set("""the a an and or of to in on for is are be it this that with as by 
 use used uses using can will should must would each every all any its their there than then into
 only also new when what which who how why get set var void int bool string float double return public
 private static class struct readonly const internal protected override virtual list dictionary""".split())
-
 EXCERPT_HEADER = (
     "Files marked \"excerpt\" are shortened to fit: every public member is shown by its declaration and the first "
     "line of its comment, and the members this turn most likely needs are shown in full. \"// ...\" marks what was "
@@ -64,7 +252,7 @@ EXCERPT_HEADER = (
 
 def coding_num_ctx(base_num_ctx: int, other_messages: list[dict[str, str]], relevant_files: int = 1) -> int:
     """E3: the smallest num_ctx (base, then 4,096 steps, at most NUM_CTX_MAX) that leaves the code channel 3,000 tokens
-    per file the turn is about (v2; v1 was 3,000 per turn)."""
+    per file the turn is about."""
     floor = CODE_FLOOR_TOKENS * max(1, relevant_files)
     n = base_num_ctx
     while code_budget(n, other_messages) < floor and n + NUM_CTX_STEP <= NUM_CTX_MAX:
@@ -73,17 +261,13 @@ def coding_num_ctx(base_num_ctx: int, other_messages: list[dict[str, str]], rele
 
 
 def relevant_file_count(conv_db: Path, task_id: str, prompt: str, last_feedback: str, last_written: list[str]) -> int:
-    """How many current files the turn is about (v3's rank score above 0), at least 1."""
+    """How many current files the turn is about (rank score above 0), at least 1."""
     store = SQLiteBlackbox(db_path=conv_db)
-    files = {name: rec["original_content"] for name, rec in v3._current_file_records(store, task_id).items()
+    files = {name: rec["original_content"] for name, rec in _current_file_records(store, task_id).items()
              if rec["info_type"] == "code_file"}
-    ranked = v3.rank_files(files, prompt, last_feedback or "", last_written or [])
+    ranked = rank_files(files, prompt, last_feedback or "", last_written or [])
     return max(1, sum(1 for _, score, _ in ranked if score > 0))
 
-
-# ----------------------------------------------------------------------
-# Splitting a C# file into units
-# ----------------------------------------------------------------------
 
 def _mask(code: str, strings: bool = True) -> str:
     """Same length as code: comments (and, with strings=True, the insides of string and char literals)
@@ -242,7 +426,7 @@ def _describe(u: dict[str, Any]) -> None:
     first = next((ln for ln in u["text"].splitlines() if ln.strip() and not ln.strip().startswith(("//", "["))), "")
     u["indent"] = first[: len(first) - len(first.lstrip())]
     u["doc"] = _doc_line(u["text"]) if u["kind"] in ("open", "member") else ""
-    u["public"] = code_part.startswith(v3.DECL_START) or (u["kind"] == "open" and code_part.startswith("namespace"))
+    u["public"] = code_part.startswith(DECL_START) or (u["kind"] == "open" and code_part.startswith("namespace"))
     head_end = len(code_part)
     paren = code_part.find("(")
     brace = code_part.find("{")
@@ -297,10 +481,6 @@ def _declaration(u: dict[str, Any]) -> str:
         return whole
     return head + ";"
 
-
-# ----------------------------------------------------------------------
-# Ranking members against the turn
-# ----------------------------------------------------------------------
 
 def _words(text: str) -> list[str]:
     out = []
@@ -358,10 +538,6 @@ def rank_members(files_units: dict[str, list[dict[str, Any]]], prompt: str,
     return ranked
 
 
-# ----------------------------------------------------------------------
-# Rendering an excerpt
-# ----------------------------------------------------------------------
-
 def render_excerpt(units: list[dict[str, Any]], full: set[int], with_docs: bool = True) -> str:
     out: list[str] = []
     left_out = [0]          # per open container: members left out
@@ -395,30 +571,26 @@ def render_excerpt(units: list[dict[str, Any]], full: set[int], with_docs: bool 
     return "\n".join(out) + "\n"
 
 
-# ----------------------------------------------------------------------
-# The channel
-# ----------------------------------------------------------------------
-
 def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: str,
                        last_written: list[str], budget_tokens: int, query_extra: str = "") -> dict[str, Any]:
-    """Like v3.build_code_channel; files that do not fit in full go as excerpts. query_extra (the memory
+    """The text with the project's code; files that do not fit in full go as excerpts. query_extra (the memory
     channel's text) is added to the prompt when ranking members."""
     store = SQLiteBlackbox(db_path=conv_db)
-    current = {name: rec for name, rec in v3._current_file_records(store, task_id).items()
+    current = {name: rec for name, rec in _current_file_records(store, task_id).items()
                if rec["info_type"] == "code_file"}
     files = {name: rec["original_content"] for name, rec in current.items()}
 
     head = ("PROJECT STATE: current file versions from the blackbox. Older versions are superseded. "
             "Edit against these versions.\n")
     feedback = last_feedback or ""
-    max_feedback_chars = int(budget_tokens * v3.CHARS_PER_TOKEN / 2)
+    max_feedback_chars = int(budget_tokens * CHARS_PER_TOKEN / 2)
     if len(feedback) > max_feedback_chars:
         feedback = feedback[:max_feedback_chars].rstrip() + "\n... (trimmed)"
     feedback_block = f"\nLATEST BUILD AND TEST RESULT\n{feedback}\n" if feedback else ""
 
     by_age = sorted(current, key=lambda n: (current[n]["created_at_utc"], int(current[n].get("version", 0))))
     recency = {name: i for i, name in enumerate(by_age) if name in files}
-    ranked = v3.rank_files(files, prompt, last_feedback, last_written, recency)
+    ranked = rank_files(files, prompt, last_feedback, last_written, recency)
     units = {name: split_units(code) if name.endswith(".cs") else code_outline.split_units(code, languages.of_file(name).id) for name, code in files.items()}
     members = rank_members(units, prompt, query_extra)
     form = {name: "omitted" for name in files}
@@ -440,7 +612,7 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
                     f"```csharp\n{body}```\n")
         if f == "outline":
             return (f"\n### Core/{name} (version {ver}, outline: public declarations only)\n"
-                    f"```csharp\n{v3.outline(files[name])}```\n")
+                    f"```csharp\n{outline(files[name])}```\n")
         return ""
 
     def other_block(name: str, ver: Any, f: str, lang: languages.Language) -> str:
@@ -474,9 +646,9 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
     def fits() -> bool:
         return estimate_code_tokens(render()) <= budget_tokens
 
-    # 1a. (v3) Every file the turn is about gets a place first, most relevant first: excerpt, else excerpt without
-    #     comments, else outline. 1b. Then each is tried in full, most relevant first. (v1/v2 tried full first per
-    #     file, so a first file in full could crowd a second one out.)
+    # 1a. Every file the turn is about gets a place first, most relevant first: excerpt, else excerpt without
+    #     comments, else outline. 1b. Then each is tried in full, most relevant first, so one large
+    #     file can't crowd out a second one.
     for name, score, _ in ranked:
         if score <= 0:
             continue
@@ -527,7 +699,7 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
 
     text = render()
     return {
-        "version": CODE_CONTEXT_V4_VERSION,
+        "version": CODE_CONTEXT_VERSION,
         "text": text,
         "tokens_est": estimate_code_tokens(text),
         "budget": budget_tokens,
@@ -540,3 +712,41 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
         "feedback_trimmed": len(feedback) != len(last_feedback or ""),
         "ranking": [{"file": n, "score": s, "reasons": r} for n, s, r in ranked],
     }
+
+
+# ----------------------------------------------------------------------------------------------------------
+# The last attempt, when the user did not apply it
+# ----------------------------------------------------------------------------------------------------------
+
+TOOL_SOURCE = "live_coding"              # the same as live_coding.TOOL_SOURCE
+ATTEMPT_NUM_CTX_MAX = 32768
+ATTEMPT_HEADER = ("YOUR LAST ATTEMPT (not applied: these files are NOT in the project). It is shown so that you can see what "
+                  "the result above and the user's message are about.")
+
+
+def last_attempt(db_path: Path, task_id: str, last_feedback: str) -> str:
+    """The files of the last reply when the user did not apply them, else ''."""
+    if "\nNot applied:" not in (last_feedback or ""):
+        return ""
+    records = [r for r in SQLiteBlackbox(db_path=db_path).get_all_records() if r["task_id"] == task_id]
+    results = [r for r in records if r.get("source") == TOOL_SOURCE and r["info_type"] == "tool_output"]
+    if not results:
+        return ""
+    exchange = max(results, key=lambda r: r["created_at_utc"])["exchange_id"]
+    reply = next((r["original_content"] for r in records if r["exchange_id"] == exchange and r.get("origin") == "model"), "")
+    files: dict[str, str] = {}
+    for m in selection.FILES_IN_REPLY_RE.finditer(reply):
+        files[m.group(1)] = m.group(0)              # a file sent twice: the last one is what was built
+    return ATTEMPT_HEADER + "\n\n" + "\n\n".join(files.values()) if files else ""
+
+
+def with_last_attempt(final: list[dict[str, str]], num_ctx: int, channel: dict[str, Any], db_path: Path, task_id: str,
+                      last_feedback: str) -> tuple[list[dict[str, str]], int, dict[str, Any]]:
+    """A coding turn's messages with the rejected files, if any, just before the prompt; num_ctx grows to fit them."""
+    attempt = last_attempt(db_path, task_id, last_feedback)
+    if attempt:
+        final = final[:-1] + [{"role": "user", "content": attempt}, final[-1]]
+        need = sum(estimate_code_tokens(m["content"]) for m in final) + config.MODEL_NUM_PREDICT
+        while num_ctx < need and num_ctx + NUM_CTX_STEP <= ATTEMPT_NUM_CTX_MAX:
+            num_ctx += NUM_CTX_STEP
+    return final, num_ctx, dict(channel, last_attempt_chars=len(attempt))

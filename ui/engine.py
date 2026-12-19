@@ -25,12 +25,11 @@ sys.path.insert(0, str(GATE_DIR))
 sys.dont_write_bytecode = True          # leave nothing behind in the gate's folder
 
 import baseline  # noqa: E402
+import code_context  # noqa: E402
 import config  # noqa: E402
 import gate  # noqa: E402
 import live_coding  # noqa: E402
 import ollama_client  # noqa: E402
-import stage6_6_code_context_v4 as codectx4  # noqa: E402
-import stage7_v5_followup as followup  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 import api_client as api  # noqa: E402
 
@@ -38,7 +37,7 @@ UI_VERSION = "context_gate_ui.v3"
 WINDOW_MIN, WINDOW_MAX = 8192, 1048576
 DEFAULT_WINDOW = config.MODEL_WINDOW
 AI_DEFAULT = "default"                    # send no window: the size set in Ollama counts
-BASE_NUM_CTX, ATTEMPT_MAX = config.MODEL_NUM_CTX, followup.NUM_CTX_MAX
+BASE_NUM_CTX, ATTEMPT_MAX = config.MODEL_NUM_CTX, code_context.ATTEMPT_NUM_CTX_MAX
 KEEP_SNAPSHOTS = 50
 KEEP_REPLACED = 10
 AUTOSAVE, SAVE_ENDING = "autosave", ".gatesave"
@@ -141,8 +140,8 @@ class Engine:
         config.MODEL_SEND_WINDOW = ollama_client.MODEL_SEND_WINDOW = not own
         config.MODEL_WINDOW = ollama_client.MODEL_WINDOW = size
         config.MODEL_NUM_CTX = min(BASE_NUM_CTX, size) if own else BASE_NUM_CTX
-        codectx4.NUM_CTX_MAX = size if own else max(16384, size)     # the same rule as in the gate; a size that isn't sent can't grow
-        followup.NUM_CTX_MAX = min(ATTEMPT_MAX, size) if own else ATTEMPT_MAX
+        code_context.NUM_CTX_MAX = size if own else max(16384, size)     # the same rule as in the gate; a size that isn't sent can't grow
+        code_context.ATTEMPT_NUM_CTX_MAX = min(ATTEMPT_MAX, size) if own else ATTEMPT_MAX
 
     def look_up_window(self, model: str | None = None, address: str | None = None, asked: int = 0) -> None:
         """With "Default" on: finds out which window the AI has, before the gate picks. model None: an outside AI, whose size isn't known here.
@@ -617,14 +616,10 @@ class Engine:
             kind = "memory"
             if i == len(messages) - 1:
                 kind = "message"
-                head, mark, rest = m["content"].partition("\n\n=== MESSAGE ===\n")
-                if mark and head.startswith("=== FROM MEMORY ==="):        # gate v6 puts memory in front of the message
-                    out.append({"kind": "memory", "role": m["role"], "content": head + "\n\n=== MESSAGE ==="})
-                    m = dict(m, content=rest)
             elif coding and i == 0:
                 kind = "instructions"
             elif coding and m["role"] == "user":
-                kind = "attempt" if m["content"].startswith(followup.ATTEMPT_HEADER) else "code"
+                kind = "attempt" if m["content"].startswith(code_context.ATTEMPT_HEADER) else "code"
             out.append({"kind": kind, "role": m["role"], "content": m["content"]})
         return out
 

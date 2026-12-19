@@ -5,53 +5,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from analyzer import analyze_incoming_message
 from blackbox import BlackboxBackend, SQLiteBlackbox
-from config import (
-    DEFAULT_MODEL,
-    DEFAULT_RETRIEVAL_LIMIT,
-    DEFAULT_TASK_ID,
-    EXCHANGE_LOG_FILE,
-    LOGS_DIR,
-    REASONING_CONTEXT_TOKEN_BUDGET,
-)
-from context_gate import select_and_build_context
-from config import GATE_PROFILE
-
-# Which version of the gate to use, see config.py. Each one wraps the one before it; "core" keeps the functions imported above.
-if GATE_PROFILE == "stage6_6_ec":
-    from stage6_6_experimental_analyzer import experimental_analyze_incoming_message as analyze_incoming_message  # noqa: F811
-    from stage6_6_experimental_selection import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v2":
-    # v2: wraps the add-ons above.
-    from stage7_experimental_analyzer import analyze_incoming_message_v2 as analyze_incoming_message  # noqa: F811
-    from stage7_experimental_selection import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v4":
-    # v4: coding memory (reference filing, decision items) over v2.
-    from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
-    from stage7_v4_coding_memory import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v5":
-    # v5: follow-up turns over v4.
-    from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
-    from stage7_v5_followup import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v6":
-    # v6: keep by default with a running window, for chat. Coding turns go to v5.
-    from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
-    from stage7_v6_window import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v7":
-    # v7: v6 with far less text, for chat. Coding turns go to v5.
-    from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
-    from stage7_v7_light import select_and_build_context  # noqa: F811
-elif GATE_PROFILE == "stage7_v8":
-    # v8: one selection for chat and coding.
-    from stage7_v4_coding_memory import analyze_incoming_message_v4 as analyze_incoming_message  # noqa: F811
-    from stage7_v8_one import select_and_build_context  # noqa: F811
-elif GATE_PROFILE != "core":
-    raise ValueError(f"Unknown GATE_PROFILE {GATE_PROFILE!r}; use 'stage7_v8', 'stage7_v7', 'stage7_v6', 'stage7_v5', 'stage7_v4', 'stage7_v2', 'stage6_6_ec' or 'core'.")
+from config import DEFAULT_MODEL, DEFAULT_TASK_ID, EXCHANGE_LOG_FILE, GATE_VERSION
+from filing import analyze_message
 from lifecycle import LifecycleManager
-if GATE_PROFILE in ("stage7_v2", "stage7_v4", "stage7_v5", "stage7_v6", "stage7_v7", "stage7_v8"):
-    from stage7_experimental_lifecycle import ChangeOnlyLifecycleManager as LifecycleManager  # noqa: F811
 from ollama_client import send_chat
+from selection import select_and_build_context
 
 
 def append_exchange_log(record: dict[str, Any], log_file: Path = EXCHANGE_LOG_FILE) -> Path:
@@ -70,9 +29,6 @@ def process_prompt(
     model: str = DEFAULT_MODEL,
     bypass: bool = False,
     task_id: str = DEFAULT_TASK_ID,
-    retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
-    token_budget: int = REASONING_CONTEXT_TOKEN_BUDGET,
-    cross_task: bool = False,
     blackbox: BlackboxBackend | None = None,
     log_file: Path = EXCHANGE_LOG_FILE,
 ) -> dict[str, Any]:
@@ -92,7 +48,6 @@ def process_prompt(
     gate_meta: dict[str, Any] = {
         "gate_elapsed_ms": 0.0,
         "task_scope": task_id,
-        "token_budget": token_budget,
         "candidates_scanned": 0,
         "selected_count": 0,
         "selected_record_ids": [],
@@ -134,7 +89,7 @@ def process_prompt(
 
         t_analyze = time.perf_counter()
         active_task_records = store.get_active_records_for_task(task_id=task_id)
-        analysis = analyze_incoming_message(
+        analysis = analyze_message(
             content=user_prompt,
             origin="user",
             active_same_task_records=active_task_records,
@@ -274,21 +229,14 @@ def process_prompt(
             user_prompt=user_prompt,
             task_id=task_id,
             exclude_exchange_id=exchange_id,
-            limit=retrieval_limit,
-            token_budget=token_budget,
-            cross_task=cross_task,
             must_include_ids=must_include_ids,
-            incoming_conflicts=analysis["contradictions"],
             superseded_this_turn_ids=stored_ids["superseded_ids"],
-            superseding_record_id=uid,
         )
         reasoning_messages = gated["reasoning_messages"]
         selected_items = gated["selected_items"]
         historical_superseded_items = gated["historical_superseded_items"]
         excluded_records = gated["excluded_records"]
-        gate_meta = {**gated["gate_meta"], "gate_profile": GATE_PROFILE}
-        if "selection_meta" in gated:
-            gate_meta["selection_meta"] = gated["selection_meta"]
+        gate_meta = {**gated["gate_meta"], "gate_profile": GATE_VERSION}
 
         store.log_management_event(
             event_type="adaptive_gate_executed",

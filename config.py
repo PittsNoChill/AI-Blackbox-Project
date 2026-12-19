@@ -22,30 +22,13 @@ RAM_CACHE_MAX_RECORDS = 128
 
 # Component B: Retrieval and Stage 3 redundancy/conflict thresholds
 DEFAULT_TASK_ID = "default"
-DEFAULT_RETRIEVAL_LIMIT = 5
 SIMILARITY_REDUNDANCY_THRESHOLD = 0.65
 CONFLICT_TOPIC_OVERLAP_THRESHOLD = 0.45
 SUPERSESSION_TOPIC_OVERLAP_THRESHOLD = 0.40
 
-# Component B: Stage 4 Adaptive Context Gate settings
-REASONING_CONTEXT_TOKEN_BUDGET = 350
-VERBATIM_CHAR_LIMIT = 220
-SUMMARY_MAX_CHARS = 240
-MIN_RELEVANCE_SCORE = 3.5
-
-# Which version of the gate the program uses. Changing this line is the way back to an earlier one.
-# "stage6_6_ec" = analyzer v1 and selection v1 over "core".
-# "core"        = the first gate, without any of the later versions.
-# "stage7_v2"   = the above plus the v2 analyzer, selection and change-only lifecycle logging.
-# "stage7_v4"   = v2 plus coding memory: code dumps filed as references, decision items on coding turns.
-# "stage7_v5"   = v4 plus follow-up turns: a short follow-up keeps the rules of the request it follows, and a
-#                rejected attempt is shown once. Coding turns use this in v6 and v7 too.
-# "stage7_v6"   = for chat: nothing is left out for not being recognized, and earlier turns stay in front of the model
-#                until the window is full. Coding turns stay on v5. Sends the most text.
-# "stage7_v7"   = v6 with about a quarter of its text, for chat: the last exchange plus what is strong enough. Coding turns stay
-#                on v5.
-# "stage7_v8"   = one version for chat and coding: v7's way of choosing for both. The current version.
-GATE_PROFILE = "stage7_v8"
+# The version of the gate. It is written into the memory and the logs, so results can be told apart. The earlier versions are in the history
+# of this repository, see CODE.md.
+GATE_VERSION = "stage7_v8"
 
 # Model call settings. Sent explicitly, so Ollama's own, often small, window doesn't apply unless you choose that.
 MODEL_NUM_CTX = 8192

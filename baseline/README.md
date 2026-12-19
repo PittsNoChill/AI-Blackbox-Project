@@ -37,7 +37,6 @@ The questions were made up for this test, about the six languages. No AI model w
 ## Good to know
 
 - **Search words:** in the language files, a line starting with `~` holds words people use for the problem. They help the gate find the fact, and the AI doesn't get them.
-- **This works in the current version, `stage7_v8`.** Older versions of the gate treat the facts like your messages, and send the search words too.
 - **Projects made before this version** keep the facts they were made with, without search words.
 
 ## Writing your own

@@ -14,6 +14,7 @@ thinking mode off unless noted. The gate was improved between tests, so each res
 > also keep their other facts. Each section says whether it was measured before or after that. Coding prompts were the same after those
 > fixes in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for those three. The current version, `stage7_v8`, changes them a little and has been
 > run [with the local model only](#one-version-for-chat-and-coding).
+> Only the current version is in this repository now. [Where to find the earlier ones](CODE.md#earlier-versions-of-the-gate)
 
 ## The test computer
 
