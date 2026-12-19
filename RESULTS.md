@@ -308,35 +308,35 @@ The result for each question is in [results/longmemeval_470.csv](results/longmem
 
 The baseline is a plain word search (BM25), which many tools use. It sends whole messages until its space is full.
 
-| Measure | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` |
-| --- | --- | --- | --- | --- |
-| **All needed messages sent** | 77% (364 of 470) | 28% (132) | **90%** (421) | 87% (407) |
-| The same, with every message whole | 77% | 3% | **82%** | 75% |
-| Text sent, tokens | 3,993 | **about 400** | about 9,450 | about 2,250 |
+| Measure | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` (current) |
+| --- | --- | --- | --- | --- | --- |
+| **All needed messages sent** | 77% (364 of 470) | 28% (132) | **90%** (421) | 87% (407) | 87% (407) |
+| The same, with every message whole | 77% | 3% | **82%** | 75% | 75% |
+| Text sent, tokens | 3,993 | **about 400** | about 9,450 | about 2,250 | about 2,240 |
 
 With 8,000 tokens the word search reaches 80%. In the small space of `stage7_v5`, about 350 tokens, it reaches 50%.
 
 **By kind of question:**
 
-| Kind | Questions | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` |
-| --- | --- | --- | --- | --- | --- |
-| One fact the user gave | 64 | 97% | 55% | **100%** | 98% |
-| A fact that changed | 72 | 88% | 40% | 97% | **99%** |
-| What the user likes | 30 | 67% | 0% | **97%** | 90% |
-| When things happened | 127 | 79% | 22% | **93%** | 88% |
-| Facts spread over several chats | 121 | 55% | 30% | **85%** | 79% |
-| Something the AI said | 56 | **93%** | 7% | 66% | 68% |
+| Kind | Questions | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` (current) |
+| --- | --- | --- | --- | --- | --- | --- |
+| One fact the user gave | 64 | 97% | 55% | **100%** | 98% | 98% |
+| A fact that changed | 72 | 88% | 40% | 97% | **99%** | **99%** |
+| What the user likes | 30 | 67% | 0% | **97%** | 90% | 90% |
+| When things happened | 127 | 79% | 22% | **93%** | 88% | 88% |
+| Facts spread over several chats | 121 | 55% | 30% | **85%** | 79% | 79% |
+| Something the AI said | 56 | **93%** | 7% | 66% | 68% | 68% |
 
-- **`stage7_v7` finds more than the word search with a little over half the text.** It gains most on facts spread over several chats.
+- **`stage7_v8` finds more than the word search with a little over half the text.** It gains most on facts spread over several chats.
 - **The word search is better at what the AI said.** The gate shortens the AI's replies, so part of an answer can be cut.
-- **Over all questions, counting whole messages only,** the two are about equal: 77% for the word search and 75% for `stage7_v7`.
+- **Over all questions, counting whole messages only,** the two are about equal: 77% for the word search and 75% for `stage7_v8`.
 - **`stage7_v5` sends little, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
   message that holds a fact and a question is filed as a question, and those are never sent back.
-- **Both newer versions were designed with the help of these same questions,** so 90% and 87% may be flattering. In trials on the half that wasn't used to choose
+- **`stage7_v6`, `stage7_v7` and `stage7_v8` were designed with the help of these same questions,** so 90% and 87% may be flattering. In trials on the half that wasn't used to choose
   the settings, `stage7_v7` had 86.3%, against 87.7% on the other half. There is no test on a second set yet.
-- **`stage7_v8` wasn't run on it.** In a project without code it differs from `stage7_v7` only in always sending house rules.
-- The `stage7_v7` figure comes from its own code without the filing step and the database. On 94 questions run through the whole gate, every result was the same.
-- The text is what goes out with each message. For the two newer versions it includes the last messages of the conversation.
+- **`stage7_v8` gets the very same questions right as `stage7_v7`.** In a project without code, the main difference is that it always sends house rules.
+- The `stage7_v8` figure comes from the whole gate, with filing and database, on all 470 questions. Ten questions run again came out the same. The `stage7_v7` figure comes from its selection code only.
+- The text is what goes out with each message. From `stage7_v6` on, it includes the last messages of the conversation.
 
 **Other checks of the same versions:**
 
@@ -388,8 +388,8 @@ gate now sends what is needed; the local model doesn't always use it well.
 
 ## Known limits in detail
 
-- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none in chat. Without code in the project it picks like `stage7_v7`, apart from house rules, so the
-  chat results for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
+- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none with a model in chat. On the 470 public questions
+  it gets the same ones right as `stage7_v7`, so the chat answers measured for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
 - **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
 - **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
   yet with a paid service. The Opus answers came from the gate's exact prompts, exported and run by a separate agent. `main.py` talks only to Ollama.

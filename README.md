@@ -53,13 +53,12 @@ The Qwen4 row holds every set run at this length, on several versions of the gat
 **Finding the right messages in chat.** 470 questions from the public test [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490
 messages. Counted: how often everything needed for the answer was sent. No model was run.
 
-| | Plain word search (baseline) | Older (`stage7_v5`) | Most complete (`stage7_v6`) | Lightest (`stage7_v7`) |
+| | Plain word search (baseline) | Older (`stage7_v5`) | Most complete (`stage7_v6`) | Current (`stage7_v8`) |
 | --- | --- | --- | --- | --- |
 | **Everything needed was sent** | 77% (364 of 470) | 28% (132) | **90%** (421) | 87% (407) |
 | Text sent, tokens | 3,993 | about 400 | about 9,450 | **about 2,250** |
 
-The current version, `stage7_v8`, picks like `stage7_v7` in chat and wasn't run on this test. The two newer versions were designed with the help of these questions, so
-their figures may be flattering.
+`stage7_v6` and later were designed with the help of these questions, so their figures may be flattering.
 
 **[All results](RESULTS.md):** every run, the weak spots, and the 470 questions by kind. [One line per question](results/longmemeval_470.csv) is there too.
 
@@ -69,7 +68,7 @@ their figures may be flattering.
 - **Gemini can't be used for coding from the page yet.** Chat works.
 - **The evidence is early:** three models, a few tasks and few repeats. Full history had one run per model at each length. The coding tasks come from a private project, so
   others can't repeat them.
-- **The current version is new.** It was tested with the local model in coding, and not with a model in chat.
+- **The current version is new.** In coding it was tested with the local model. In chat, only what it sends was tested, not the answers.
 - **Coding mode has no sandbox.** It builds and runs model-written code as your own user.
 
 More in [known limits in detail](RESULTS.md#known-limits-in-detail).
