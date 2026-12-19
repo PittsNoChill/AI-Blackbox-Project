@@ -1,10 +1,10 @@
-**New in 1.11**
+**New in 1.12**
 
-- **Six coding languages:** coding mode now writes Python, JavaScript, TypeScript, Java and C++ as well as C#, checks the files and runs your own tests. Pick the language under "Start with" when you make a project. Python needs nothing extra, the others need their usual tools on your computer.
-- **Facts in their own place:** the general facts a project can start with are now added after your own messages, at most 5 at a time, so they no longer push out what you said.
+- **Context size, Default:** the gate sends no size, so the model uses the one set in Ollama. The page shows which size that is after your next message. If you never set one, Ollama picks it, and that can be as small as 4,096 tokens. Long replies can then break off.
+- **Context size, your own:** type any number from 8,192 to 1,048,576 in the box, or for example 80k.
 
-The five new languages haven't been tried with an AI model yet, only with made-up replies. [What each language needs](https://github.com/PittsNoChill/AI-Blackbox-Project#coding-languages)
+Both are in Settings. The program still starts with 60k. They were tried with Qwen4 35B from the source, not in this file. [More about the context size](https://github.com/PittsNoChill/AI-Blackbox-Project#context-size)
 
 Only open save files you made yourself or trust.
 
-**Updating:** quit the old version (right-click its icon next to the clock), then start the new file. Your projects, save files and settings stay. Projects that already have C# code stay C#.
+**Updating:** quit the old version (right-click its icon next to the clock), then start the new file. Your projects, save files and settings stay.
