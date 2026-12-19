@@ -30,6 +30,25 @@ Everything measured with the local model ran on one home computer:
 
 With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that is on the graphics card and the rest in regular memory, so a card with more memory will be faster.
 
+## What the gate costs to run
+
+The gate works on the processor and uses no graphics memory. Measured on 2026-12-19 with the current version (`stage7_v8`) and no model, on a Windows 11 computer with Python 3.13. Three chats from the
+[470-question test](#ordinary-chat-the-470-question-public-test) went through it, one message at a time:
+
+| Measure | Chat 1 | Chat 2 | Chat 3 |
+| --- | --- | --- | --- |
+| Messages, with the replies | 546 | 526 | 496 |
+| Time per prompt, first 20 | 123 ms | 126 ms | 115 ms |
+| Time per prompt, last 20 | 160 ms | 152 ms | 143 ms |
+| Slowest prompt | 266 ms | 392 ms | 223 ms |
+| Memory of the program, at the end | 47 MB | 53 MB | 60 MB |
+| Database on disk | 3.1 MB | 3.0 MB | 2.9 MB |
+
+- **It hardly slows down in a long chat:** about 25 to 35 ms more per prompt after 500 messages.
+- **Next to the model it is small.** An answer from the local model took 35 to 50 seconds in the coding tests.
+- **The chats ran one after another in the same program,** so the memory of chats 2 and 3 includes what was left from the ones before.
+- **Not included:** the page in the browser, the log of what was sent, and building C# in coding mode. There is no baseline, because sending the whole conversation needs no such step.
+
 ## Three models through the gate
 
 Five tasks from a C# game project, each asked after a conversation of about 100,000 tokens, with 35 hidden tests per set of five. Every model got the same

@@ -66,6 +66,9 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 **The home computer** for the local model: an 8-core AMD Ryzen 7 8700F, 64 GB of memory and an NVIDIA RTX 5060 Ti with 16 GB, on Linux. [Full specs](RESULTS.md#the-test-computer)
 
+**What the gate itself costs to run** is small: about 0.15 seconds per message, 50 to 60 MB of memory and 3 MB on disk for a chat of 500 messages. It uses no graphics memory. The model is the heavy part, at about 27 GB here.
+[How this was measured](RESULTS.md#what-the-gate-costs-to-run)
+
 ## Recursion: letting the model repair its own work
 
 Recursion here means that the model gets its own answer back and works on it again, round after round. This is research: none of it is switched on in the program yet.
