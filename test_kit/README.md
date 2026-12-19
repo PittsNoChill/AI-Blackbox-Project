@@ -34,13 +34,13 @@ left out. A rule or a correction isn't.
 
 ## The open memory
 
-The installed gate loses messages it should keep:
+The installed gate (`stage7_v7`) finds messages by the words they share with your question, and always sends the last exchange, or more while they are short. It can
+still lose messages it should keep:
 
-- **Other words.** Ask about "sending something back" and it never finds "the return window is 30 days".
-- **Other subjects.** It looks for your rules only when a request names a `.cs` file or contains code, or is a short
-  follow-up to one that got C# files back.
-- **Look-alikes.** After "Add a save button to the profile page", it takes "Add a delete button to the profile page" for a
-  repeat and never sends it.
+- **Other words.** Ask about "sending something back" a long while later, and it doesn't find "the return window is 30 days".
+- **Coding projects.** Once a project has stored code files, the earlier `stage7_v5` picks for every message. It looks for your rules only when a request names a
+  `.cs` file or contains code, or is a short follow-up to one that got C# files back. After "Add a save button to the profile page", it can take "Add a delete
+  button to the profile page" for a repeat and never send it.
 
 `open` ([stage7_open_memory.py](../stage7_open_memory.py)) sends all you said that still holds while it fits, whatever the
 subject. Corrected values are left out. Your messages go first and the AI's replies fill the rest. It isn't installed;
@@ -48,7 +48,7 @@ try it with `talk NAME --memory open`.
 
 It has a limit of about 2,000 tokens, or some 40 short messages. Past that it has to choose: rules and decisions that fit
 your question, plus the last exchange. It can then miss a message that shares no word with your question. It also sends
-more than the gate does, up to that limit.
+more than the gate does in short conversations, up to that limit.
 
 ## Filling a session from another program
 

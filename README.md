@@ -2,7 +2,7 @@
 
 The Context Gate is a memory filter for AI models. It stores every message of a conversation and sends the model only what
 matters for the current question, so a long conversation takes a fraction of the text. It isn't tied to one model: the same gate
-was tested with Claude Opus 5.5 and with Qwen4 35B on a home computer.
+was tested with Claude Opus 5.5, Gemini Helium, and Qwen4 35B on a home computer.
 
 ## What it does
 
@@ -11,8 +11,10 @@ was tested with Claude Opus 5.5 and with Qwen4 35B on a home computer.
 > - **The fix:** the gate saves everything you say and sends the model only what the current question needs.
 > - **The payoff:** on real project code, after conversations of about 60,000 to 200,000 tokens ([results](#results)):
 >   - Claude Opus 5.5 passed **every test** with the gate, as it did with the full conversation, using 3 to 8 times fewer tokens.
+>   - Gemini Helium, on its free tier, passed **34 of 35** tests through the gate after a 100,000-token conversation, from about 8,400 tokens per task. Coding
+>     with Gemini [needs a fix first](#three-models-through-the-current-gate) in the page.
 >   - Qwen4 35B, on a home computer, passed **63%** of the tests against 52%, reading 4 to 10% of the text and answering 3 to 10
->     times faster.
+>     times faster. Later sets of three runs at 100,000 tokens ranged from 43% to 65%.
 > - **The catch:** it's early. It can miss a rule you word differently later ([known limits](#known-limits)).
 > - **How it decides:** the gate runs on your own machine, with fixed rules and no second AI deciding what is sent.
 
@@ -42,8 +44,9 @@ treated as something you said. In coding mode, each change is built and tested f
    It looks for repeats, conflicts and facts that the message replaces.
 2. **Store.** `blackbox.py` saves it in SQLite with links to the messages it repeats, corrects or contradicts. Replaced
    messages stay in the database, marked as replaced.
-3. **Choose.** The selection scores stored messages against your prompt and fills a small budget: normally 5 messages or
-   about 350 tokens, and up to about 2,000 tokens for coding. Up to three rules that you call project-wide are always added.
+3. **Choose.** In chat, the model gets the last exchange as it was, plus the earlier messages that score highest against your prompt: at most about
+   3,000 tokens, and usually far less. A later correction comes along with whatever it corrects. Coding has its own selection, with up to
+   about 2,000 tokens of memory. Rules that you call project-wide are added first.
 4. **Add code** (coding mode). Relevant files are sent whole if they fit, otherwise as excerpts with the most relevant parts
    in full. A short follow-up such as "fix it" also brings back the request it follows and any code you rejected.
 5. **Ask.** `ollama_client.py` sends the result to the model. The reply is stored, and the exchange is logged.
@@ -54,17 +57,83 @@ The tests look at four things: **accuracy** (hidden tests or answer checks that 
 read), **output** (how much it writes) and **speed**. Unless noted, the baseline is the same model given the full history, meaning the
 whole conversation. Bold marks the better result.
 
-The tests ran from 2026-12-16 to 2026-12-18. The local model is **Qwen4 35B-A3B** (Q4_K_M, `qwen4:latest` in Ollama). It ran on one
+The tests ran from 2026-12-16 to 2026-12-18. "Local model" means **Qwen4 35B-A3B** (Q4_K_M, `qwen4:latest` in Ollama). It ran on one
 16 GB graphics card (RTX 5060 Ti), with part of it in regular memory, and with its
 thinking mode off unless noted. The gate was improved between tests, so each result names the version it measured.
 
-> **These results are from before the latest fixes.** On 2026-12-18, after the last test, ten bugs were fixed in the memory, coding mode and the
-> page. Long chat messages that set a rule now also keep their other facts. In some cases the gate now sends something different. The fixed version has only been checked with a stand-in model, so no coding result
-> below is for it. The chat results that name `stage7_v5` next to `stage7_v6` are.
+> **Which version is which.** On 2026-12-18 ten bugs were fixed in the memory, coding mode and the page, and long chat messages that set a rule now
+> also keep their other facts. Each section says whether it was measured before or after that. Coding prompts have been the same since those
+> fixes, in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for the current version.
+
+### Three models through the current gate
+
+Five tasks from a C# game project, each asked after a conversation of about 100,000 tokens, with 35 hidden tests per set of five. Every model got the same
+text, picked by the gate after the latest fixes.
+
+| Measure | Claude Opus 5.5 | Gemini Helium | Qwen4 35B, local |
+| --- | --- | --- | --- |
+| **Accuracy:** hidden tests passed, with the gate | **35 of 35** (100%) | **34 of 35** (97%)* | 113 of 210 (54%) |
+| The same, full history (baseline) | 35 of 35 | not run | 13 of 35 (37%) |
+| Sets of five tasks run with the gate | 1 | 1 | 6 |
+| Questions about earlier rules answered right, in chat | 4 of 4 | 4 of 4 | 3 of 4 |
+| Earlier rules broken, of those that could be judged | 0 of 16 | 1 of 16 | about half |
+| **Input:** tokens per task | not comparable | 8,353 | 8,074 |
+| **Output:** tokens per task | not comparable | 7,870, with thinking | 1,305, no thinking |
+| **Speed:** average time per task | 34 s | 44 s | 42 s |
+
+\* With the gate's two instruction messages joined into one. **As the [page in the browser](ui/README.md) sends them, Gemini scored 0 of 35:** it loses the first of the
+two, which says how to mark a file, so none of its code could be used. This isn't fixed in the page yet. It affects coding only, since chat
+sends one such message.
+
+How to read it:
+
+- **What the gate sends is enough.** Two strong models from different companies got nearly everything right from about 8,000 tokens, in place of a conversation of
+  100,000.
+- **Gemini's one miss** was half of a rule that was in its prompt. It missed the same half in both of its runs.
+- **The local model varies a lot.** The same prompts gave 45 of 105 in one series of three runs and 68 of 105 in the next.
+- **The latest fixes made no clear difference to it.** Without them it passed 67 and 68 of 105, together 135 of 210. Most of the gap to 113 is on two tasks whose
+  prompts are the same either way, so that part is chance.
+- **What's left is mostly the local model.** Over 90 saved answers it lost 250 of 630 tests: 91 to replies without working code, and 60 to the same
+  four tests, which it failed in every answer that did build. In those four, one part of a rule that was in the prompt didn't get built.
+
+Gemini Helium was used through Google's API on the free tier, with thinking on High. Opus ran as an agent in the cloud, so its tokens and time don't compare directly. The
+four chat questions went out as `stage7_v6` picks them. The local model also got 3 of 4 on `stage7_v7`, and 0 of 4 on `stage7_v5`.
+
+<details>
+<summary><b>Every run</b></summary>
+
+Hidden tests passed. `*` means there was no working code.
+
+| Setup | S1, of 8 | M1, of 8 | M2, of 6 | L1, of 7 | L2, of 6 | Total, of 35 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus, gate | 8 | 8 | 6 | 7 | 6 | 35 |
+| Gemini Helium, gate, messages joined | 8 | 8 | 6 | 7 | 5 | 34 |
+| Gemini Helium, gate, as the page sends it | 0* | 0* | 0* | 0* | 0* | 0 |
+| The same replies, with the missing file line added by hand | 8 | 8 | 6 | 7 | 5 | 34 |
+| Local, gate, run 1 | 7 | 0* | 3 | 4 | 2 | 16 |
+| Local, gate, run 2 | 6 | 0* | 5 | 0* | 1 | 12 |
+| Local, gate, run 3 | 6 | 7 | 0* | 4 | 0* | 17 |
+| Local, gate, run 4 | 7 | 8 | 5 | 4 | 2 | 26 |
+| Local, gate, run 5 | 7 | 7 | 2 | 3 | 2 | 21 |
+| Local, gate, run 6 | 7 | 6 | 0* | 4 | 4 | 21 |
+| Local, gate without the latest fixes, run 1 | 8 | 8 | 4 | 3 | 2 | 25 |
+| Local, gate without the latest fixes, run 2 | 6 | 8 | 0* | 4 | 3 | 21 |
+| Local, gate without the latest fixes, run 3 | 6 | 8 | 5 | 3 | 0* | 22 |
+
+| Local model, average per task | Runs 1 to 3 | Runs 4 to 6 | Without the latest fixes |
+| --- | --- | --- | --- |
+| Input tokens | 8,073 | 8,075 | 8,062 |
+| Output tokens | 1,628 | 982 | 1,285 |
+| Time | 48 s | 35 s | 40 s |
+| Slowest reply | 157 s | 49 s | 98 s |
+
+The other three runs without the latest fixes, and the full history, are the 100k rows in the next section.
+
+</details>
 
 ### Long conversations on real project code
 
-The newest test: `stage7_v5` with its fixed 60k window, before the latest fixes. Five tasks from a C# game project, each asked after a conversation of
+The largest test, with three lengths and full history next to the gate: `stage7_v5` with its fixed 60k window, before the latest fixes. Five tasks from a C# game project, each asked after a conversation of
 three lengths, with 35 hidden tests per set of five. The local model ran three times
 with the gate and once with the full history. Opus ran once each way. For the two longer lengths, the gate's own window was also set to 100k and 200k.
 
@@ -241,33 +310,47 @@ the baseline is the original gate.
 470 questions from [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490 messages on many subjects. Counted: how often
 **every message that holds part of the answer** reaches the model. No model was run, so this doesn't show whether it answers correctly.
 
-| Measure | `stage7_v5` (current, baseline) | `stage7_v6` (new, off by default) |
-| --- | --- | --- |
-| All needed messages reach the model | 28% (132 of 470) | **90%** (421 of 470) |
-| The same, with every message whole | 3% | **82%** |
-| Text added per message, tokens | **about 400** | about 3,900 |
-| Text in each request, tokens | **about 400** | about 9,500 |
-| Facts in front of the model, the 30 bakery prompts above | 72 of 88 | **87 of 88** |
-| Time per message at 300,000 tokens of history | 1.66 s | **0.35 s** |
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| --- | --- | --- | --- |
+| All needed messages reach the model | 28% (132 of 470) | **90%** (421 of 470) | 87% (407 of 470) |
+| The same, with every message whole | 3% | **82%** | 75% |
+| Text in each request, tokens | **about 400** | about 9,450 | about 2,250 |
+| Facts in front of the model, the 30 bakery prompts above | 72 of 88 | 87 of 88 | **88 of 88** |
+| Time per message at 300,000 tokens of history | 1.66 s | **0.35 s** | not measured |
 
-- **The current version sends little in chat, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
+- **`stage7_v7` keeps nearly all of the gain with about a quarter of the text** of `stage7_v6`.
+- **`stage7_v5` sends little, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
   message that holds a fact and a question is filed as a question, and those are never sent back.
-- **`stage7_v6` was designed with the help of these same questions,** so 90% may be flattering. It hasn't been tested on a second set yet.
-- Coding prompts are the same in both: 32 of 32 in the 30-message coding script.
+- **By kind of question, `stage7_v7`:** one fact 98%, a changed fact 99%, likes 90%, when things happened 88%, facts spread over several chats 79%,
+  something the AI said 68%.
+- **Both newer versions were designed with the help of these same questions,** so 90% and 87% may be flattering. In trials on the half that wasn't used to choose
+  the settings, `stage7_v7` had 86.3%, against 87.7% on the other half. There is no test on a second set yet.
+- The `stage7_v7` figure comes from its own code without the filing step and the database. On 94 questions run through the whole gate, every result was the same.
 
-**With the model:** the 30 bakery prompts from the section before, answered by the local model on 2026-12-18. One run each, so a few checks can be chance:
+**With the local model:** the 30 bakery prompts from the section before, on 2026-12-18. One run each, so a few checks can be chance:
 
-| Measure | `stage7_v5` (current, baseline) | `stage7_v6` (new, off by default) |
-| --- | --- | --- |
-| **Accuracy:** answer checks passed | 52 of 57 | **54 of 57** |
-| Facts in front of the model in this run | 72 of 88 | **88 of 88** |
-| Replies that use a corrected value as if it holds | 1 | 1 |
-| **Speed:** median time per message | 7.7 s | **4.9 s** |
-| Text sent per message, tokens, estimated | **about 1,000** | about 7,800 |
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| --- | --- | --- | --- |
+| **Accuracy:** answer checks passed | 52 of 57 | **54 of 57** | **54 of 57** |
+| Facts in front of the model in this run | 72 of 88 | **88 of 88** | **88 of 88** |
+| Replies that use a corrected value as if it holds | 1 | 1 | 1 |
+| **Input:** text sent per message, tokens, estimated | **1,033** | 7,790 | 2,082 |
+| Most text in one message, tokens, estimated | **1,835** | 15,422 | 2,994 |
+| **Speed:** median time per message | 7.7 s | **4.9 s** | 7.0 s |
 
 - **The answers aren't shown to be better:** two checks more is too close to call.
-- **`stage7_v6` accepts a false claim more easily.** Told "7 am to 3 pm, like we agreed at the start", it agreed, although the right hours were in
-  front of it. `stage7_v5` noticed the conflict.
+- **A false claim:** told "7 am to 3 pm, like we agreed at the start", `stage7_v5` and `stage7_v7` noticed that this was never agreed. `stage7_v6` went along with it.
+- **`stage7_v7` is slower than `stage7_v6`** on a home computer, most likely because the text changes with every message and the model can't reuse what it has read.
+
+**Four questions about rules from a long coding conversation,** one answer each from the local model, with the stored code files taken out:
+
+| Measure | `stage7_v5` (baseline) | `stage7_v6` | `stage7_v7` (current) |
+| --- | --- | --- | --- |
+| **Accuracy:** answered right | 0 of 4 | **3 of 4** | **3 of 4** |
+| Sentences of the rules that were sent | 3 of 29 | **29 of 29** | **29 of 29** |
+| **Input:** tokens per question | **993** | 8,441 | 4,175 |
+
+In long project talks like these, `stage7_v7` reaches its limit of 3,000 added tokens, so it sends about half as much as `stage7_v6`, not a quarter.
 
 ### Short follow-ups
 
@@ -288,21 +371,24 @@ gate now sends what is needed; the local model doesn't always use it well.
 
 ### Known limits
 
-- **The latest fixes haven't been run with a real model.** They pass the main offline checks, but their effect on the results isn't measured yet.
-- **The direct connection to outside AI services is new.** The gate itself was tested with Claude Opus 5.5, before the latest fixes: it answered 33 tasks from the gate's
-  exact prompts and passed every hidden test. Those prompts were exported and run by a separate agent. The [page in the browser](ui/README.md)
-  can now send them itself, to services with an OpenAI-style address, and that route hasn't been used with a paid service yet. `main.py` talks
-  only to Ollama.
+- **Ordinary questions in a coding project still get the older selection.** Once a project has stored code files, every message in it is handled as coding, by
+  `stage7_v5`. In the four rule questions above, that version got none right.
+- **`stage7_v7` is new.** It has had one run with a real model on each chat test. Something needed is missing for about 13% of the public questions.
+- **In coding, sentences that still hold can be left out.** The gate also looks for corrections inside pasted code, and can take ordinary code for one. None of
+  the 32 rule sentences that the coding tests need was lost this way.
+- **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-current-gate). Chat works.
+- **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
+  yet with a paid service. The Opus answers came from the gate's exact prompts, exported and run by a separate agent. `main.py` talks only to Ollama.
 - **Full history can be faster** when it fits the window and the model server has it cached.
-- **Rules worded differently can be missed.** Messages are found mainly by shared words. In one test on `stage7_v4`, questions that
-  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, before the latest fixes, 4 of 15 reworded questions found no memory.
-- **Short messages on a new subject** are tied to the last coding request, which adds about 1,400 tokens that aren't needed.
-- **Very long chats are weak.** In offline tests of `stage7_v2` and v3, which the current chat selection is built on, almost none of the sampled current
-  facts were found from 200 messages on.
-- **Look-alike messages** can be mistaken for repeats and left out.
-- **Facts told next to a question are lost in chat** with `stage7_v5`. `stage7_v6` fixes this, but sends more text, is new, and accepts false claims more easily.
-- **The evidence is early:** two models, a few tasks and few repeats. The coding tests use the project's own words, so they don't show the
-  word-matching problem above.
+- **Rules worded differently can be missed.** Messages are found mainly by shared words. In one coding test on `stage7_v4`, questions that
+  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v7` still goes by shared
+  words, and helps only when the rule is in the last exchanges or near a message that was found.
+- **Short coding messages on a new subject** are tied to the last coding request, which adds about 1,400 tokens that aren't needed.
+- **Very long chats are untested on the current version.** The public test stops at about 490 messages. The older `stage7_v2` and v3 found almost none of
+  the sampled current facts from 200 messages on.
+- **Look-alike messages** can be mistaken for repeats and left out in coding projects.
+- **The evidence is early:** three models, a few tasks and few repeats. Opus and Gemini answered each prompt once on the current version. The coding tests use the project's own
+  words, so they don't show the word-matching problem above.
 
 ## Requirements
 
@@ -342,8 +428,9 @@ Coding mode builds and runs model-written C# as your own user, without a sandbox
 
 | Profile | What it uses |
 | --- | --- |
-| `stage7_v6` (new, off) | `stage7_v6_window.py` over v5, for chat only: keeps what it doesn't recognize, brings the messages around a hit along, and keeps earlier turns in front of the model |
-| `stage7_v5` (current) | `stage7_v5_followup.py` over v4: a short follow-up keeps the rules and the request it follows, and rejected code is shown on the next turn |
+| `stage7_v7` (current) | `stage7_v7_light.py` over v6, for chat only: the last exchange, plus earlier messages that are strong enough, each sentence once, and a correction with whatever it corrects |
+| `stage7_v6` | `stage7_v6_window.py` over v5, for chat only: keeps what it doesn't recognize, brings the messages around a hit along, and keeps earlier turns in front of the model |
+| `stage7_v5` | `stage7_v5_followup.py` over v4: a short follow-up keeps the rules and the request it follows, and rejected code is shown on the next turn. Coding uses this in v6 and v7 too |
 | `stage7_v4` | `stage7_v4_coding_memory.py` over v2, with `stage7_v3_selection.py` for ordinary chat |
 | `stage7_v2` | `stage7_experimental_*.py` over the Stage 6.6 files |
 | `stage6_6_ec` | `stage6_6_experimental_analyzer.py` and `stage6_6_experimental_selection.py` over `core` |
@@ -373,6 +460,8 @@ Neither of these calls a model, and both run from a fresh clone:
 python3 test_kit/test_offline.py        # 30 checks
 python3 live_coding_offline_test.py     # 18 checks, needs the .NET SDK
 ```
+
+The first one checks the version that is switched on by default. With `GATE_PROFILE` set to `stage7_v5`, four of its checks fail, because that version leaves more out.
 
 To see what the gate keeps of your own conversations, use [test_kit/](test_kit/README.md). The coding tasks and hidden tests behind the
 results above are not in this repo.

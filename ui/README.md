@@ -30,8 +30,10 @@ The page only answers on the machine it runs on. If that is another computer, co
 
 ## Good to know
 
-- **The connection to outside AIs is new.** It has been tested with a stand-in and with Ollama's OpenAI-style address, not yet with a paid
-  service. Claude's own API format isn't built in.
+- **The connection to outside AIs is new.** It has been tested with a stand-in, with Ollama's OpenAI-style address and with Google Gemini's free tier, not yet with a
+  paid service. Claude's own API format isn't built in.
+- **Don't use Gemini for coding here yet.** The gate sends two instruction messages in coding mode and Gemini loses the first, which says how to mark a file. Its code is
+  then ignored. With the two joined into one it passed 34 of 35 hidden tests, but the page doesn't join them yet. Chat works.
 - One reply from an outside AI can use up to 16,384 tokens, and the page has no spending limit. Set one at the service.
 - Don't point "Another service" at Ollama: that address has no window setting, so Ollama picks its own. Use the local model for it.
 - The speeds shown next to the window sizes were measured on one computer with a 16 GB graphics card. Yours will differ.
