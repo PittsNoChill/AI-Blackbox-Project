@@ -32,7 +32,8 @@ With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that 
 
 ## What the gate costs to run
 
-The gate works on the processor and uses no graphics memory. Measured on 2026-12-19 with the current version (`stage7_v8`) and no model, on a Windows 11 computer with Python 3.13. Three chats from the
+The gate works on the processor and uses no graphics memory. Measured on 2026-12-19 with the current version (`stage7_v8`) and no model, on a Windows 11 computer with Python 3.13.
+**Context setting:** the default window of 61,440 tokens, with up to 6,144 of them for the reply. Three chats from the
 [470-question test](#ordinary-chat-the-470-question-public-test) went through it, one message at a time:
 
 | Measure | Chat 1 | Chat 2 | Chat 3 |
@@ -45,6 +46,16 @@ The gate works on the processor and uses no graphics memory. Measured on 2026-12
 | Database on disk | 3.1 MB | 3.0 MB | 2.9 MB |
 
 - **It slows down only a little in a long chat:** 26 to 37 ms more per prompt after about 500 messages.
+- **The context setting doesn't change these costs.** The same chats with windows of 102,400 and 204,800 tokens sent the same amount of text, about 2,000 to 2,700 tokens per prompt by the end and 4,076 at most. Time (113 to
+  172 ms), memory and disk stayed the same too.
+- **The context setting does matter for the model,** because a larger window takes room on the graphics card. Qwen4 35B on the [test computer](#the-test-computer), in the coding tests through the gate:
+
+  | Window | Share of the model on the graphics card | Writing speed |
+  | --- | --- | --- |
+  | 61,440 tokens | 47% | 52.7 tokens a second |
+  | 102,400 tokens | 44% | 49.7 tokens a second |
+  | 204,800 tokens | 37% | 44.9 tokens a second |
+
 - **Next to the model it is small.** An answer from the local model took 35 to 70 seconds on average in the coding tests with long conversations.
 - **The chats ran one after another in the same program,** so the memory of chats 2 and 3 includes what was left from the ones before.
 - **Not included:** the page in the browser, the log of what was sent, and building C# in coding mode. There is no baseline, because sending the whole conversation needs no such step.
@@ -61,13 +72,17 @@ text, picked by the gate after the latest fixes.
 | Sets of five tasks run with the gate | 1 | 1 | 6 |
 | Questions about earlier rules answered right, in chat | 4 of 4 | 4 of 4 | 3 of 4 |
 | Earlier rules broken, of those that could be judged | 0 of 16 | 1 of 16 | about half |
-| **Input:** tokens per task | not comparable | 8,353 | 8,074 |
-| **Output:** tokens per task | not comparable | 7,870, with thinking | 1,305, no thinking |
-| **Speed:** average time per task | 34 s | 44 s | 42 s |
+| **Input:** tokens per task | 49,274, input and output together <b>\*\*</b> | 8,353 | 8,074 |
+| **Output:** tokens per task | in the figure above <b>\*\*</b> | 7,870, with thinking | 1,305, no thinking |
+| **Speed:** average time per task | 34 s <b>\*\*</b> | 44 s | 42 s |
 
 \* With the gate's two instruction messages joined into one. **As the [page in the browser](ui/README.md) sends them, Gemini scored 0 of 35:** it loses the first of the
 two, which says how to mark a file, so none of its code could be used. This isn't fixed in the page yet. It affects coding only, since chat
 sends one such message.
+
+<b>\*\*</b> **Opus ran as an agent in Claude's app,** which gives one total per task: what it read, its thinking and what it wrote. About 35,000 of those tokens are the agent's own overhead, such as its instructions and opening the
+prompt file, and its time includes that work too. So the figures are real, but can't be set against the other two columns. They can be compared with Opus itself: with the full conversation of 100,000 tokens it
+used 240,115 per task, [counted the same way](#long-conversations-on-real-project-code). That is 4.9 times as many.
 
 How to read it:
 
@@ -81,7 +96,7 @@ How to read it:
   four tests, which it failed in every answer that did build. In those four, one part of a rule that was in the prompt didn't get built.
 
 Gemini Helium was used through Google's API on the free tier, with thinking on High. Opus ran in Claude's own app on a
-Windows PC: the gate made the prompts, and a fresh Opus agent answered each one. Its tokens and time include the agent's own work, so they don't compare directly. The
+Windows PC: the gate made the prompts, and a fresh Opus agent answered each one. The
 four chat questions went out as `stage7_v6` picks them. The local model also got 3 of 4 on `stage7_v7`, and 0 of 4 on `stage7_v5`.
 
 <details>
