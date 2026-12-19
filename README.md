@@ -123,8 +123,9 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
   You can also skip that and use an outside AI with your own key.
 - **The icon next to the clock:** closing the page doesn't stop the program. Right-click the icon to quit, pick the model, start it with Windows or open the data folder.
 - **Your data** stays in `%LOCALAPPDATA%\ContextGate`. A saved key is in `.config\context-gate` in your user folder.
-- **Windows may warn you** at the first start, because the file isn't signed. GitHub builds and tests it from the code in this
-  repository. To check your download, run `Get-FileHash ContextGate.exe` in PowerShell and compare it with the SHA-256 on the [release page](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest).
+- **Windows may warn you** at the first start, because the file has no Windows certificate from a publisher. GitHub builds and tests it from the code in this
+  repository, and [signs a proof](https://github.com/PittsNoChill/AI-Blackbox-Project/attestations) of which code it came from. With the [GitHub CLI](https://cli.github.com) you can check that proof:
+  `gh attestation verify ContextGate.exe --repo PittsNoChill/AI-Blackbox-Project`. Without it, run `Get-FileHash ContextGate.exe` in PowerShell and compare it with the SHA-256 on the [release page](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest).
 - **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program), [its source files](windows/README.md)
 
 **From the source,** you need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB

@@ -15,6 +15,9 @@ The sources of [ContextGate.exe](../README.md#getting-started). To use the progr
 GitHub builds it from this repository, runs the three tests below, and publishes it on the [release page](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest) only if they pass. The steps are in
 [windows-exe.yml](../.github/workflows/windows-exe.yml). The release names the commit and links to the log of the build, which shows the same SHA-256. The branch `download` holds the same file.
 
+Since `windows-v1.0.1`, GitHub also signs a [proof of origin](https://github.com/PittsNoChill/AI-Blackbox-Project/attestations): it ties the file's SHA-256 to this repository, the commit and the build steps. To check it with the
+[GitHub CLI](https://cli.github.com): `gh attestation verify ContextGate.exe --repo PittsNoChill/AI-Blackbox-Project`. It isn't a Windows certificate, so Windows may still warn at the first start.
+
 A new version is made by pushing a tag such as `windows-v1.1`.
 
 ## Building it
