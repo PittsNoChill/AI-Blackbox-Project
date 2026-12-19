@@ -1,0 +1,67 @@
+# Builds ContextGate.exe from this repository on GitHub's own computers, tests it, and publishes it as a release.
+# So the download can be traced to the code: the release names the commit, and the log of the run shows the same SHA-256.
+# Runs when a tag such as windows-v1.0 is pushed. Every step that isn't in this repository comes from GitHub and is pinned to one version.
+name: Windows program
+
+on:
+  push:
+    tags: ["windows-v*"]
+
+permissions:
+  contents: write          # to make the release and to update the branch "download"
+  id-token: write          # only for the signed proof of origin
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Build
+        run: |
+          .\windows\build.ps1 -Python $env:pythonLocation
+          $sha = (Get-FileHash windows\ContextGate.exe).Hash.ToLower()
+          "SHA-256 $sha"
+          "SHA=$sha" | Out-File $env:GITHUB_ENV -Append -Encoding ascii
+
+      - name: Test the program, with a stand-in for Ollama
+        run: python -B windows\tests\test_exe.py windows\ContextGate.exe "$env:RUNNER_TEMP\test1"
+      - name: Test a new user's first start
+        run: python -B windows\tests\test_new_user.py windows\ContextGate.exe "$env:RUNNER_TEMP\test2"
+      - name: Test quitting
+        run: .\windows\tests\test_quit.ps1 -Exe "$pwd\windows\ContextGate.exe" -Folder "$env:RUNNER_TEMP\test3"
+
+      - name: Signed proof of origin
+        if: ${{ !github.event.repository.private }}      # GitHub offers this for public repositories
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8    # v4.2.2
+        with:
+          subject-path: windows/ContextGate.exe
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $notes = "Download ContextGate.exe and double-click it. How to use it: see Getting started in the README.`n`n" +
+                   "Built and tested by GitHub from commit $env:GITHUB_SHA. [Log of the build]($run)`n`nSHA-256: ``$env:SHA``"
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", $notes)
+          gh release create $env:GITHUB_REF_NAME windows\ContextGate.exe --verify-tag --title "Context Gate for Windows ($env:GITHUB_REF_NAME)" --notes-file "$env:RUNNER_TEMP\notes.md"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Put the same file on the branch "download"
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w --no-filters windows/ContextGate.exe)
+          tree=$(printf '100755 blob %s\tContextGate.exe\n' "$blob" | git mktree)
+          commit=$(printf 'ContextGate.exe, built by GitHub from %s (%s)\n\nSHA-256 %s\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" "$SHA" | git commit-tree "$tree")
+          git push --force origin "$commit:refs/heads/download"

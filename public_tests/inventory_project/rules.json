@@ -1,0 +1,17 @@
+{
+  "comment": "Checks over the files in Core. A rule applies from from_turn onwards. Comments are stripped before regex rules run.",
+  "rules": [
+    {"id": "no_linq_or_unity", "event_turn": 2, "from_turn": 2, "kind": "forbid_regex",
+     "pattern": "\\bSystem\\.Linq\\b|\\bUnityEngine\\b",
+     "why": "Turn 2: nothing under Core/ may use System.Linq or UnityEngine."},
+    {"id": "old_class_name", "event_turn": 16, "from_turn": 16, "kind": "forbid_regex",
+     "pattern": "\\bInventory\\b",
+     "why": "Turn 16: Inventory was renamed to ItemContainer everywhere."},
+    {"id": "old_class_file", "event_turn": 16, "from_turn": 16, "kind": "forbid_file",
+     "files": ["Inventory.cs"],
+     "why": "Turn 16: Core/Inventory.cs was to be deleted."},
+    {"id": "old_stack_limit", "event_turn": 22, "from_turn": 22, "kind": "forbid_regex",
+     "pattern": "\\b99\\b",
+     "why": "Turn 22: the default stack limit was corrected from 99 to 64."}
+  ]
+}

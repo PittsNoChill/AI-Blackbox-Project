@@ -62,6 +62,10 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 **[All results](RESULTS.md):** every run, the weak spots, and the 470 questions by kind. [One line per question](results/longmemeval_470.csv) is there too.
 
+**Check it yourself:** the [public tests](public_tests/README.md) repeat the 470 questions without an AI model, and play a 30-message coding session with your own model, with and without the gate.
+
+**The home computer** for the local model: an 8-core AMD Ryzen 7 8700F, 64 GB of memory and an NVIDIA RTX 5060 Ti with 16 GB, on Linux. [Full specs](RESULTS.md#the-test-computer)
+
 ## Recursion: letting the model repair its own work
 
 Recursion here means that the model gets its own answer back and works on it again, round after round. This is research: none of it is switched on in the program yet.
@@ -94,8 +98,8 @@ The tests are small, with one answer per starting point. The first row counts fi
 
 - **Other words can be missed.** The gate matches words, not meaning. Ask about "sending something back" much later, and it may not find "the return window".
 - **Gemini can't be used for coding from the page yet.** Chat works.
-- **The evidence is early:** three models, a few tasks and few repeats. Full history had one run per model at each length. The coding tasks come from a private project, so
-  others can't repeat them.
+- **The evidence is early:** three models, a few tasks and few repeats. Full history had one run per model at each length. The main coding tasks come from a private project, so
+  others can't repeat them. The [public tests](public_tests/README.md) can be repeated.
 - **The current version is new.** In coding it was tested with the local model. In chat, only what it sends was tested, not the answers.
 - **Coding mode has no sandbox.** It builds and runs model-written code as your own user.
 
@@ -112,14 +116,14 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 
 ## Getting started
 
-**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/raw/download/ContextGate.exe) (9.2 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode needs the [.NET SDK](#net-support).
+**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (9.8 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode needs the [.NET SDK](#net-support).
 
 - **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
   You can also skip that and use an outside AI with your own key.
 - **The icon next to the clock:** closing the page doesn't stop the program. Right-click the icon to quit, pick the model, start it with Windows or open the data folder.
 - **Your data** stays in `%LOCALAPPDATA%\ContextGate`. A saved key is in `.config\context-gate` in your user folder.
-- **Windows may warn you** at the first start, because the file isn't signed. To check your download, run `Get-FileHash ContextGate.exe` in PowerShell. The SHA-256 is
-  `5662ee8c333c388a7f4b36969b8ffc6df2611961060224573867b77896186efe`.
+- **Windows may warn you** at the first start, because the file isn't signed. GitHub builds and tests it from the code in this
+  repository. To check your download, run `Get-FileHash ContextGate.exe` in PowerShell and compare it with the SHA-256 on the [release page](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest).
 - **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program), [its source files](windows/README.md)
 
 **From the source,** you need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
@@ -149,6 +153,7 @@ Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. G
 
 - [CODE.md](CODE.md): how the code is laid out, the versions of the gate, and the checks.
 - [test_kit/](test_kit/README.md): see what the gate keeps of your own conversations.
+- [public_tests/](public_tests/README.md): the tests you can repeat yourself.
 - [windows/](windows/README.md): the source files of the Windows program, and how to build it.
 
 ## License

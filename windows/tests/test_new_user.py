@@ -27,6 +27,7 @@ try:
         if w: break
         time.sleep(0.5)
     print("question:", [t for _, t in w])
+    assert w, "the question did not come up"
     u.PostMessageW(ctypes.c_void_p(w[0][0]), 0x10, 0, 0)          # the same as "Skip"
     page = ""
     for _ in range(60):
@@ -41,5 +42,8 @@ try:
     out = [m for m in mods if m.strip() and not m.lower().startswith((str(HOME).lower(), os.environ["SystemRoot"].lower()))]
     print("modules:", len([m for m in mods if m.strip()]), "from elsewhere:", out)
     print((HOME / "logs" / "program.log").read_text())
+    assert "Context Gate" in page, "the page did not come up"
+    assert not [m for m in out if "python" in m.lower()], "it used another Python"
+    print("ALL PASS")
 finally:
     p.kill()

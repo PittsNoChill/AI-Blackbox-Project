@@ -15,4 +15,7 @@ for ($i = 0; $i -lt 60 -and -not $ok; $i++) { [Windows.Forms.Application]::DoEve
 $n = @(Get-CimInstance Win32_Process | ? { $_.ExecutablePath -like "$Folder*" }).Count
 $t = Get-Date; $g.GetType().GetMethod('Quit', $any).Invoke($g, @()); $s = [math]::Round(((Get-Date) - $t).TotalSeconds, 1)
 Start-Sleep 1
-"before Quit: $n program(s); after: $(@(Get-CimInstance Win32_Process | ? { $_.ExecutablePath -like "$Folder*" }).Count); took $s s"
+$left = @(Get-CimInstance Win32_Process | ? { $_.ExecutablePath -like "$Folder*" }).Count
+"before Quit: $n program(s); after: $left; took $s s"
+if (-not $ok -or $n -lt 1 -or $left) { "FAILED"; exit 1 }
+"ALL PASS"

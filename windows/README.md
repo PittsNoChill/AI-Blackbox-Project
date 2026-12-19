@@ -10,6 +10,13 @@ The sources of [ContextGate.exe](../README.md#getting-started). To use the progr
 | `app.manifest`, `licenses/` | Windows settings, and the license texts that go into `THIRD_PARTY.txt` |
 | `tests/` | The checks, with a stand-in for Ollama |
 
+## How the download is made
+
+GitHub builds it from this repository, runs the three tests below, and publishes it on the [release page](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest) only if they pass. The steps are in
+[windows-exe.yml](../.github/workflows/windows-exe.yml). The release names the commit and links to the log of the build, which shows the same SHA-256. The branch `download` holds the same file.
+
+A new version is made by pushing a tag such as `windows-v1.1`.
+
 ## Building it
 
 You need Windows, a clone of this repository made with Git, and Python 3.13 for Windows from [python.org](https://www.python.org/downloads/windows/). The compiler is part of Windows.

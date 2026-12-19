@@ -15,6 +15,21 @@ thinking mode off unless noted. The gate was improved between tests, so each res
 > fixes in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for those three. The current version, `stage7_v8`, changes them a little and has been
 > run [with the local model only](#one-version-for-chat-and-coding).
 
+## The test computer
+
+Everything measured with the local model ran on one home computer:
+
+| Part | |
+| --- | --- |
+| Processor | AMD Ryzen 7 8700F, 8 cores, 16 threads |
+| Memory | 64 GB |
+| Graphics card | NVIDIA GeForce RTX 5060 Ti, 16 GB |
+| Storage | 1 TB NVMe SSD |
+| System | Ubuntu 26.04 LTS |
+| Software | Ollama 0.40, Python 3.14, .NET 10 |
+
+With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that is on the graphics card and the rest in regular memory, so a card with more memory will be faster.
+
 ## Three models through the gate
 
 Five tasks from a C# game project, each asked after a conversation of about 100,000 tokens, with 35 hidden tests per set of five. Every model got the same
@@ -268,6 +283,8 @@ prompts, which suggests that the rules arrived and the local model didn't always
 
 ## Long coding session in a small window
 
+You can play this session with your own model: see the [public coding test](public_tests/README.md#coding-one-session-both-ways).
+
 30 messages building a C# inventory system, with 81 hidden tests along the way. Averages of three runs. Version `stage6_6_ec`.
 
 | Measure, per session | 8,192 window: full history (baseline) | 8,192 window: gate | 16,384 window: full history (baseline) | 16,384 window: gate |
@@ -305,7 +322,7 @@ the baseline is the original gate.
 
 470 questions from [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490 messages on many subjects. Counted: how often
 **every message that holds part of the answer** reaches the model. No model was run, so this doesn't show whether it answers correctly.
-The result for each question is in [results/longmemeval_470.csv](results/longmemeval_470.csv), where 1 means everything needed was sent.
+The result for each question is in [results/longmemeval_470.csv](results/longmemeval_470.csv), where 1 means everything needed was sent. You can [repeat the test yourself](public_tests/README.md#memory-470-questions).
 
 The baseline is a plain word search (BM25), which many tools use. It sends whole messages until its space is full.
 
@@ -483,6 +500,8 @@ show whether it works.
 | The page | 49 of 51 checks, the other two need Linux |
 
 - **The conversation** had facts, a correction, two rules, C# code that had to build, and a question asked the way an AI app would. The facts were made up for the test.
+- **Which file:** these tests ran on a first exe, built by hand. Today's download is built by GitHub from the same gate. It passed the 20 program checks on GitHub's computer and on ours; the conversation with
+  Opus and the checks of the page and the app connection weren't repeated.
 - **How Opus was reached:** it got the gate's prompts as files. The page's own connection to an outside AI wasn't used.
 - **Not tried yet:** a real model in Ollama, a real AI app, an outside AI with a key, and a second computer.
 

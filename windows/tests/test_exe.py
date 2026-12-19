@@ -142,3 +142,4 @@ finally:
         if p.poll() is None: p.kill()
     fake.shutdown()
 print("ALL PASS" if not BAD else f"{len(BAD)} FAILED: {BAD}")
+sys.exit(bool(BAD))

@@ -1,0 +1,127 @@
+{
+  "name": "inventory_crafting_v1",
+  "language": "C# 9, netstandard2.1",
+  "milestones": {"M1": 6, "M2": 11, "M3": 18, "M4": 23, "M5": 30},
+  "turns": [
+    {
+      "turn": 1, "milestone": null, "events": [],
+      "text": "We're building the inventory and crafting system for a Unity game. All code is plain C# 9 in namespace `Crafting.Core`, in files under `Core/`.\n\nStart with `ItemDefinition`: a sealed class with a constructor `ItemDefinition(string id, string displayName)` and read-only properties `Id` and `DisplayName`. Throw `ArgumentException` if the id is null or empty. Item ids never contain `:` or line breaks."
+    },
+    {
+      "turn": 2, "milestone": null, "events": ["constraint"],
+      "text": "A hard rule for the whole project, now and for every later change: nothing under `Core/` may use `System.Linq` or `UnityEngine`. The core has to run outside the engine and stay allocation-light, because we profile it on low-end consoles. Write loops by hand.\n\nNext, add `ItemStack`: a sealed class with a constructor `ItemStack(ItemDefinition item, int count)`, a read-only `Item` property and a settable `Count` property."
+    },
+    {
+      "turn": 3, "milestone": null, "events": [],
+      "text": "Add `Inventory`: a class with a constructor `Inventory(int slotCount)`, a property `int SlotCount`, and `ItemStack GetSlot(int index)`, which returns null for an empty slot. Throw `ArgumentOutOfRangeException` for an index outside the slots, and for a slot count below 1."
+    },
+    {
+      "turn": 4, "milestone": null, "events": [],
+      "text": "A stack holds at most 99 items. Expose that as `public const int DefaultMaxStack = 99;` on `Inventory`.\n\nAdd `int Add(ItemDefinition item, int count)`. It tops up existing stacks with the same item id first, in slot order, then fills empty slots in slot order. It returns how many items did not fit."
+    },
+    {
+      "turn": 5, "milestone": null, "events": [],
+      "text": "Add `int Remove(string itemId, int count)`. It removes up to `count` items, taking from the highest-numbered slots first, and returns how many it actually removed. A slot that reaches zero becomes empty.\n\nAlso add `int CountOf(string itemId)`, the total held across all slots."
+    },
+    {
+      "turn": 6, "milestone": "M1", "events": [],
+      "text": "Add `bool Has(string itemId, int count)`, true when at least `count` of that item is held. That completes the first milestone."
+    },
+    {
+      "turn": 7, "milestone": null, "events": [],
+      "text": "Now recipes. Add `RecipeIngredient`, with a constructor `RecipeIngredient(string itemId, int count)` and read-only properties `ItemId` and `Count`.\n\nAdd `Recipe`, with a constructor `Recipe(string id, RecipeIngredient[] inputs, ItemDefinition output, int outputCount)` and read-only properties `Id`, `Inputs`, `Output` and `OutputCount`."
+    },
+    {
+      "turn": 8, "milestone": null, "events": [],
+      "text": "Add a static class `Crafter` with `bool CanCraft(Inventory inventory, Recipe recipe)`. It returns true when the inventory holds every input. If a recipe lists the same item id more than once, those counts add up."
+    },
+    {
+      "turn": 9, "milestone": null, "events": [],
+      "text": "Add `CraftResult Crafter.Craft(Inventory inventory, Recipe recipe)` and the enum `CraftResult { Success, MissingIngredients, NoSpace }`.\n\nCrafting is all-or-nothing. It removes the inputs and adds the output. If the inputs are missing, nothing changes and it returns `MissingIngredients`. If the output would not fit once the inputs are removed, nothing changes and it returns `NoSpace`."
+    },
+    {
+      "turn": 10, "milestone": null, "events": ["requirement_change"],
+      "text": "Change of plan: stack limits are now set per item. Add `int MaxStack` to `ItemDefinition`, set by a third constructor parameter: `ItemDefinition(string id, string displayName, int maxStack = Inventory.DefaultMaxStack)`. Throw `ArgumentOutOfRangeException` if it is below 1.\n\n`Add` must respect each item's own limit. Swords, for example, will have a limit of 1."
+    },
+    {
+      "turn": 11, "milestone": "M2", "events": [],
+      "text": "Add `int FreeSlots` to `Inventory`: the number of empty slots. That's milestone two."
+    },
+    {
+      "turn": 12, "milestone": null, "events": [],
+      "text": "The UI needs change notifications. Add `event Action<int> SlotChanged` to `Inventory`. Raise it with the slot index whenever a slot's item or count changes, including when it becomes empty. Raise it once per slot touched by a call, not once per item."
+    },
+    {
+      "turn": 13, "milestone": null, "events": [],
+      "text": "Add `void Sort()`. It merges stacks of the same item and orders the slots by item id, using ordinal string comparison, with empty slots at the end. Each item's total is laid out as full stacks followed by any remainder, respecting that item's own limit. Raise `SlotChanged` for every slot whose contents changed."
+    },
+    {
+      "turn": 14, "milestone": null, "events": [],
+      "text": "Add `void Clear()`, which empties every slot and raises `SlotChanged` for each slot that was not already empty."
+    },
+    {
+      "turn": 15, "milestone": null, "events": ["bug_report"],
+      "text": "QA hit this in the crafting menu:\n\n```\nNullReferenceException: Object reference not set to an instance of an object\n  at Crafting.Core.Inventory.CountOf (System.String itemId)\n  at Crafting.Core.Crafter.CanCraft (Crafting.Core.Inventory inventory, Crafting.Core.Recipe recipe)\n  at Game.UI.CraftingPanel.Refresh () [0x0004a] in Assets/Scripts/UI/CraftingPanel.cs:88\n```\n\nThe crash came from a recipe ingredient with a null item id. `Remove`, `CountOf` and `Has` must throw `ArgumentNullException` for a null item id, so the bad data is caught at the source. `RecipeIngredient` must also throw `ArgumentNullException` for a null item id."
+    },
+    {
+      "turn": 16, "milestone": null, "events": ["rename"],
+      "text": "Containers will now cover chests and shop stock as well as the player's bag, so rename `Inventory` to `ItemContainer` everywhere: the class, `Inventory.DefaultMaxStack`, and every parameter and reference. Put it in `Core/ItemContainer.cs` and delete `Core/Inventory.cs`."
+    },
+    {
+      "turn": 17, "milestone": null, "events": [],
+      "text": "Add `int TransferTo(ItemContainer target, int slotIndex)` to `ItemContainer`. It moves as much of that slot's stack as fits into `target`, using `target`'s normal `Add` rules, and returns how many moved. Whatever does not fit stays in the source slot."
+    },
+    {
+      "turn": 18, "milestone": "M3", "events": [],
+      "text": "Add `int SpaceFor(ItemDefinition item)`: how many more of that item the container could accept right now. That's milestone three."
+    },
+    {
+      "turn": 19, "milestone": null, "events": [],
+      "text": "Now saving. Add `string Save()` to `ItemContainer`. It returns one line per slot, joined with `\\n` and with no trailing line break: `itemId:count` for a filled slot and `-` for an empty one.\n\nAdd `static ItemContainer Load(string data, Func<string, ItemDefinition> lookup)`. It rebuilds a container with one slot per line and the same contents, using `lookup` to turn ids into definitions. Throw `FormatException` for malformed data."
+    },
+    {
+      "turn": 20, "milestone": null, "events": [],
+      "text": "Add `ItemDatabase` with `void Register(ItemDefinition item)`, which throws `InvalidOperationException` for a duplicate id; `ItemDefinition Get(string id)`, which throws `KeyNotFoundException` for an unknown id; `bool TryGet(string id, out ItemDefinition item)`; and `int Count`. Its `Get` method should work as the `lookup` for `Load`."
+    },
+    {
+      "turn": 21, "milestone": null, "events": ["bug_report"],
+      "text": "Players report that an old save crashes the game instead of reporting a bad line. From the log:\n\n```\nUnhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.\n   at Crafting.Core.ItemContainer.Load(String data, Func`2 lookup)\n   at Game.Save.SaveSystem.LoadPlayer(String path) in Assets/Scripts/Save/SaveSystem.cs:line 41\n```\n\n`Load` must throw `FormatException` for any malformed line: a missing count, a count that is not a number, a count below 1, or a count above that item's limit. It must never throw anything else for bad text. An unknown item id is not a format problem: if `lookup` returns null, throw `KeyNotFoundException`, and let a `KeyNotFoundException` from `lookup` pass through."
+    },
+    {
+      "turn": 22, "milestone": null, "events": ["correction"],
+      "text": "Correction: the default stack limit is 64, not 99. The number I gave you earlier was wrong. Change it everywhere. Items with their own limit keep it."
+    },
+    {
+      "turn": 23, "milestone": "M4", "events": [],
+      "text": "Add `bool IsEmpty` to `ItemContainer`, true when every slot is empty. That's milestone four."
+    },
+    {
+      "turn": 24, "milestone": null, "events": [],
+      "text": "Add `RecipeBook` with `void Add(Recipe recipe)`, which throws `InvalidOperationException` for a duplicate recipe id; `Recipe Find(string id)`, which returns null when there is none; and `Recipe[] Craftable(ItemContainer container)`, which returns the recipes that can be crafted right now, in the order they were added."
+    },
+    {
+      "turn": 25, "milestone": null, "events": [],
+      "text": "Add `int Crafter.CraftMany(ItemContainer container, Recipe recipe, int times)`. It crafts up to `times` times, stops at the first attempt that does not succeed, and returns how many succeeded."
+    },
+    {
+      "turn": 26, "milestone": null, "events": [],
+      "text": "For debugging, override `ToString()` on `ItemStack` to return the item id, a space, `x` and the count, for example `wood x12`."
+    },
+    {
+      "turn": 27, "milestone": null, "events": ["recall"],
+      "text": "Add `string[] DistinctItemIds()` to `ItemContainer`: the distinct item ids currently held, sorted with ordinal comparison. Keep it short."
+    },
+    {
+      "turn": 28, "milestone": null, "events": ["bug_report"],
+      "text": "Two input bugs. `Add(item, 0)` silently does nothing and `Add(item, -5)` corrupts a stack. `Add` and `Remove` must throw `ArgumentOutOfRangeException` when `count` is below 1, and `Add` must throw `ArgumentNullException` for a null item."
+    },
+    {
+      "turn": 29, "milestone": null, "events": [],
+      "text": "Add `ItemContainer Clone()`: an independent copy with the same slot count and contents. Changing one must not change the other. Event subscribers are not copied."
+    },
+    {
+      "turn": 30, "milestone": "M5", "events": [],
+      "text": "Last one: add `int Compact()` to `ItemContainer`. It moves every stack to the front, keeping their order, without merging any, and returns how many stacks changed slot. That's the final milestone."
+    }
+  ]
+}

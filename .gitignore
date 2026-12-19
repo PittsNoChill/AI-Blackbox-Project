@@ -26,3 +26,6 @@ obj/
 # The built Windows program
 /windows/build/
 /windows/*.exe
+
+# Results of the public tests
+/public_tests/runs/

@@ -48,11 +48,12 @@ Each profile wraps the one below it, so the program needs the files named "exper
 
 ## Tests
 
-Neither of these calls a model, and both run from a fresh clone. The second needs internet the first time:
+None of these calls a model, and all run from a fresh clone. The ones with the .NET SDK need internet the first time:
 
 ```bash
 python3 test_kit/test_offline.py        # 30 checks
 python3 live_coding_offline_test.py     # 18 checks, needs the .NET SDK
+python3 public_tests/coding_session.py --check   # the public coding test itself, needs the .NET SDK
 ```
 
 The first one checks the version that is switched on by default. With `GATE_PROFILE` set to `stage7_v5`, four of its checks fail, because that version leaves more out.
