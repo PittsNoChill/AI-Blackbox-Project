@@ -60,6 +60,6 @@ The program also listens at `http://127.0.0.1:8766`. An app that can be pointed 
 
 ## Running in the background
 
-On Linux, `sh start.sh` starts the program in the background and `sh stop.sh` stops it.
+On Linux, `sh start.sh` starts the program in the background and `sh stop.sh` stops it. On Windows, [ContextGate.exe](../README.md#getting-started) runs in the background by itself.
 
 `CONTEXT_GATE_DIR` points the page at a gate in another folder.

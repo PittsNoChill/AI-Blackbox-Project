@@ -112,9 +112,19 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 
 ## Getting started
 
-You need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
+**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/raw/download/ContextGate.exe) (9.2 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode needs the [.NET SDK](#net-support).
+
+- **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
+  You can also skip that and use an outside AI with your own key.
+- **The icon next to the clock:** closing the page doesn't stop the program. Right-click the icon to quit, pick the model, start it with Windows or open the data folder.
+- **Your data** stays in `%LOCALAPPDATA%\ContextGate`. A saved key is in `.config\context-gate` in your user folder.
+- **Windows may warn you** at the first start, because the file isn't signed. To check your download, run `Get-FileHash ContextGate.exe` in PowerShell. The SHA-256 is
+  `5662ee8c333c388a7f4b36969b8ffc6df2611961060224573867b77896186efe`.
+- **It's new.** It was tested on one Windows 11 computer. Not tried yet: a real model in Ollama, a real AI app, an outside AI with a key, and a second computer. [What was tested](RESULTS.md#the-windows-program)
+
+**From the source,** you need Python 3 (developed on 3.14, nothing to install with pip) and [Ollama](https://ollama.com) with a model. The default is `qwen4:latest`, a 37 GB
 download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
-The gate has run on both Linux and Windows: the 470-question memory test ran on a Windows PC. The browser page and the C# builds have run on Linux so far. macOS hasn't been tried.
+The gate, the page and the C# builds have run on both Linux and Windows. macOS hasn't been tried.
 
 **In the browser,** with projects, undo, coding mode and a view of what was sent:
 
@@ -143,4 +153,4 @@ Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. G
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share this for any noncommercial purpose, such as personal projects, study and research. Schools, charities and public
-institutions may use it too. Commercial use needs permission.
+institutions may use it too. Commercial use needs permission. The Windows program also holds Python and a few other parts under their own licenses, listed in the `THIRD_PARTY.txt` it unpacks.

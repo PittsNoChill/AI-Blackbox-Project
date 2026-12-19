@@ -470,6 +470,22 @@ The parts are "experts": the model has 256 of them in each of its 40 layers and 
 - **The model itself hasn't changed.** Only the way of asking has. The tests now give pairs to work from: the same draft and the same fault, repaired in one answer and approved in another.
 - **It's a small test:** one answer per starting point, five faults, three tasks. The lead of the worked example over the plain check is likely, not certain.
 
+## The Windows program
+
+`ContextGate.exe` holds the same gate (`stage7_v8`), the page, the app connection and Python. Tested on 2026-12-18 on one Windows 11 computer. There is no baseline, because these tests only
+show whether it works.
+
+| Test | Result |
+| --- | --- |
+| Short conversation with Claude Opus 5.5, one run | 8 of 8 messages right |
+| The program itself: first start, memory, a C# build, a second start, a crash, quitting | 20 of 20 checks |
+| App connection | 47 of 47 checks |
+| The page | 49 of 51 checks, the other two need Linux |
+
+- **The conversation** had facts, a correction, two rules, C# code that had to build, and a question asked the way an AI app would. The facts were made up for the test.
+- **How Opus was reached:** it got the gate's prompts as files. The page's own connection to an outside AI wasn't used.
+- **Not tried yet:** a real model in Ollama, a real AI app, an outside AI with a key, and a second computer.
+
 ## Known limits in detail
 
 - **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none with a model in chat. On the 470 public questions
