@@ -4,7 +4,7 @@ Each question of LongMemEval-S comes with about 490 chat messages. They go throu
 recorded replies in place of a model. Then the question is asked, and the test looks at what the gate would send: are the messages
 that hold the answer in it? That is counted, not whether a model answers correctly.
 
-    python memory_470.py longmemeval_s_cleaned.json                     all 470, a few hours
+    python memory_470.py longmemeval_s_cleaned.json                     all 470, about an hour
     python memory_470.py longmemeval_s_cleaned.json --every 10          47 of them
     python memory_470.py longmemeval_s_cleaned.json --part 1/4          split over four windows: 1/4, 2/4, 3/4, 4/4
     python memory_470.py longmemeval_s_cleaned.json --profile stage7_v5 another version of the gate
