@@ -227,7 +227,8 @@ document.addEventListener("click", e => { if (!e.target.closest(".menu")) menu(f
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || document.querySelector("dialog[open]")) return; if (!$("more-list").hidden) { menu(false); $("more").focus(); } else if ($("side").classList.contains("open")) side(false); else details(false); });
 $("mode-chat").onclick = () => { mode(false); $("text").focus(); }; $("mode-code").onclick = () => { mode(true); $("text").focus(); };
 $("text").oninput = grow;
-$("composer").onsubmit = e => { e.preventDefault(); guard(async () => { const t = $("text").value; if (!t.trim() || $("send").disabled) return; $("send").disabled = true; try { await api("/api/message", { project, text: t, coding: coding() }); $("text").value = ""; grow(); } finally { await refresh(); } })(); };
+// The reply is watched by its own number: one that is ready, or has failed, before the next look at the state must still be shown.
+$("composer").onsubmit = e => { e.preventDefault(); guard(async () => { const t = $("text").value; if (!t.trim() || $("send").disabled) return; $("send").disabled = true; try { const d = await api("/api/message", { project, text: t, coding: coding() }); $("text").value = ""; grow(); watch({ id: d.job, project, text: t }); } finally { await refresh(); } })(); };
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } };
 const undo = guard(async () => { await refresh(); if (!state.undo) return; if (!await ask(`Take back the last step? "${state.undo.label}" in ${state.undo.project}. This can't be redone.`, "Undo")) return; const d = await api("/api/undo", {}); shown = null; await open(d.undone.project); say(`Taken back: ${d.undone.label}`); });
 $("undo").onclick = undo;

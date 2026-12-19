@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>$(TestTfm)</TargetFramework>
-    <AssemblyName>Crafting.Tests</AssemblyName>
+    <AssemblyName>Project.Tests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NUnit" Version="3.14.0" />

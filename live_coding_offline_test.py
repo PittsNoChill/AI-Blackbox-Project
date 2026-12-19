@@ -1,5 +1,5 @@
 """
-Live coding mode, offline test. No model and no network. It needs a .NET SDK. The model is stubbed at
+Live coding mode, test without a model. It needs a .NET SDK, and internet the first time, for the NUnit packages. The model is stubbed at
 the HTTP layer (urllib.request.urlopen inside ollama_client), so the live send_chat builds the real
 request and the test reads the payload it would send. Runs on a throwaway copy of your
 memory, or an empty one if there is none yet, a throwaway workspace and throwaway logs; deletes them at the end.

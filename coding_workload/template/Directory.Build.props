@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <!-- Unity compiles C# 9; keep the model's code within it. -->
+    <!-- The model is asked for C# 9, which also works in game engines such as Unity. -->
     <LangVersion>9.0</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>

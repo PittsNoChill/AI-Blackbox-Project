@@ -52,7 +52,7 @@ import stage6_6_code_context_v4 as codectx4  # noqa: E402
 import stage7_v5_followup as followup  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 
-LIVE_CODING_VERSION = "live_coding.v1.6"
+LIVE_CODING_VERSION = "live_coding.v1.7"
 KIT = ROOT / "coding_workload"
 WORKSPACES = ROOT / "workspaces"
 CODING_LOG = config.LOGS_DIR / "live_coding.jsonl"
@@ -200,22 +200,10 @@ def shares_folder_with(db_path: Path, task_id: str) -> str | None:
 
 
 def create_workspace(path: Path) -> None:
-    """A new workspace from the coding kit's template: Core/Core.csproj, Tests/, offline packages."""
+    """A new workspace from the template: Core/Core.csproj and Tests/."""
     if path.exists():
         raise FileExistsError(path)
     shutil.copytree(KIT / "template", path)
-    shutil.copytree(KIT / "packages", path / "packages")
-    ns = "Project.Core"
-    csproj = path / "Core" / "Core.csproj"
-    text = csproj.read_text(encoding="utf-8")
-    text = re.sub(r"<RootNamespace>[^<]+</RootNamespace>", f"<RootNamespace>{ns}</RootNamespace>", text)
-    text = re.sub(r"<AssemblyName>[^<]+</AssemblyName>", f"<AssemblyName>{ns}</AssemblyName>", text)
-    text = text.replace("<!-- Unity's API compatibility level: .NET Standard 2.1 -->",
-                        "<!-- .NET Standard 2.1, as in the Stage 6.6 coding kit -->")
-    csproj.write_text(text, encoding="utf-8")
-    tests_proj = path / "Tests" / "Tests.csproj"
-    tests_proj.write_text(tests_proj.read_text(encoding="utf-8").replace(
-        "<AssemblyName>Crafting.Tests</AssemblyName>", "<AssemblyName>Project.Tests</AssemblyName>"), encoding="utf-8")
 
 
 def base_coding_messages(system_prompt: str, messages: list[dict[str, str]], db_path: Path, task_id: str,
@@ -256,7 +244,7 @@ def user_test_files(root: Path) -> list[Path]:
 
 
 class Builder:
-    """Builds Core and runs the user's tests in a given folder, offline."""
+    """Builds Core and runs the user's tests in a given folder. The first build downloads the packages from nuget.org."""
 
     def __init__(self, tfm: str) -> None:
         self.tfm = tfm

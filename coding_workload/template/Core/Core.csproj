@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Unity's API compatibility level: .NET Standard 2.1 -->
     <TargetFramework>netstandard2.1</TargetFramework>
-    <RootNamespace>Crafting.Core</RootNamespace>
-    <AssemblyName>Crafting.Core</AssemblyName>
+    <RootNamespace>Project.Core</RootNamespace>
+    <AssemblyName>Project.Core</AssemblyName>
   </PropertyGroup>
 </Project>
