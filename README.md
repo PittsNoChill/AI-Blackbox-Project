@@ -100,7 +100,8 @@ The tests are small, with one answer per starting point. The first row counts fi
 - **Gemini can't be used for coding from the page yet.** Chat works.
 - **The evidence is early:** three models, a few tasks and few repeats. Full history had one run per model at each length. The main coding tasks come from a private project, so
   others can't repeat them. The [public tests](public_tests/README.md) can be repeated.
-- **The current version is new.** In coding it was tested with the local model. In chat, only what it sends was tested, not the answers.
+- **The current version is new.** In coding it was tested with the local model. In chat, what it sends was tested on
+  the 470 questions, and the answers only in one short conversation with Opus.
 - **Coding mode has no sandbox.** It builds and runs model-written code as your own user.
 
 More in [known limits in detail](RESULTS.md#known-limits-in-detail).

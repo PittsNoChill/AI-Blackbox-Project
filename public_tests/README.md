@@ -1,6 +1,6 @@
 # Tests you can repeat yourself
 
-Back to the [README](../README.md). You need Python 3.10 or later. Nothing has to be installed with pip.
+Back to the [README](../README.md). You need Python 3.10 or later. Nothing has to be installed with pip. Run the commands in this folder; on Linux, type `python3` instead of `python`.
 
 ## Memory: 470 questions
 

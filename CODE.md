@@ -44,6 +44,8 @@ Each profile wraps the one below it, so the program needs the files named "exper
 | `results/` | The public test, one line per question |
 | `ui/` | The page in the browser: chat, coding, undo, and what was sent. Also lets your own AI apps use the gate |
 | `test_kit/` | Talk to the model, then compare what each memory kept |
+| `public_tests/` | The tests that anyone can repeat |
+| `windows/` | The source files of ContextGate.exe, and the script that builds it |
 | `stage7_open_memory.py`, `stage7_v5_conflict_scope.py` | Experimental, used only by the test kit |
 
 ## Tests
@@ -51,12 +53,12 @@ Each profile wraps the one below it, so the program needs the files named "exper
 None of these calls a model, and all run from a fresh clone. The ones with the .NET SDK need internet the first time:
 
 ```bash
-python3 test_kit/test_offline.py        # 30 checks
+python3 test_kit/test_offline.py        # 30 checks, a few minutes on Windows
 python3 live_coding_offline_test.py     # 18 checks, needs the .NET SDK
 python3 public_tests/coding_session.py --check   # the public coding test itself, needs the .NET SDK
 ```
 
 The first one checks the version that is switched on by default. With `GATE_PROFILE` set to `stage7_v5`, four of its checks fail, because that version leaves more out.
 
-To see what the gate keeps of your own conversations, use [test_kit/](test_kit/README.md). The coding tasks and hidden tests behind the
-[results](RESULTS.md) are not in this repo.
+To see what the gate keeps of your own conversations, use [test_kit/](test_kit/README.md). To repeat our tests, use [public_tests/](public_tests/README.md).
+The main coding tasks in the [results](RESULTS.md) come from a private project and are not in this repo.

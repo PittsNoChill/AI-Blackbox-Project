@@ -507,7 +507,7 @@ show whether it works.
 
 ## Known limits in detail
 
-- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and none with a model in chat. On the 470 public questions
+- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and in chat one [short conversation with Opus](#the-windows-program). On the 470 public questions
   it gets the same ones right as `stage7_v7`, so the chat answers measured for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
 - **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
 - **The direct connection to outside AI services is new.** The page can send to services with an OpenAI-style address. That code has been used with Gemini's free tier, not
