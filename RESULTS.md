@@ -391,10 +391,12 @@ gate now sends what is needed; the local model doesn't always use it well.
 Recursion here means that the model gets its own answer back, with the prompt it came from, and works on it again. All tests ran on 2026-12-18 with Qwen4 35B, thinking off. None of it
 is built into the program.
 
+**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, has levelled off, and to use that to improve it. In normal use the box stays closed: the model works with what the gate sends
+and doesn't look inside. The rounds below were run on purpose, as tests.
+
 ### How the gate led to this
 
-1. **It showed where the problem is.** Opus passed 35 of 35 and Gemini 34 of 35 from the prompts the gate makes. Qwen4 35B got about 60% from the same prompts, whether the conversation had 60,000,
-   100,000 or 200,000 tokens. The needed rules were in the prompt, so sending more text wouldn't help. What was left was how the model uses them.
+1. **It showed that performance had levelled off, and where.** With the gate, the local model passed 63, 64 and 63% of the hidden tests after 60,000, 100,000 and 200,000 tokens. Opus passed 35 of 35 and Gemini 34 of 35 from the prompts the gate makes. The needed rules were in the prompt, so sending more text wouldn't help. What was left was how the model uses them.
 2. **It keeps the rules in view.** A follow-up such as "check your files" brings back the request, the rules that belong to it and the last attempt. Before that was built, 1 of 32 rule sentences came
    along with a short follow-up; now all 32 do.
 3. **It makes rounds affordable.** A round is a question and a fix, about 10,000 tokens read for each. Together they took about 51 seconds. One answer with a full conversation of 100,000 tokens took 262 seconds.
@@ -461,8 +463,9 @@ The parts are "experts": the model has 256 of them in each of its 40 layers and 
 ### What this shows, and what it doesn't
 
 - **The model can repair these faults over rounds.** The ability is there.
-- **A finished loop isn't shown.** We chose the rule and the part that went wrong. A real loop would have to go through every rule by itself.
-- **The model hasn't changed yet.** The goal is a model that does this without being asked. The tests now give pairs to work from: the same draft and the same fault, repaired in one answer and approved in another.
+- **Finding the faulty rule isn't shown.** We chose the rule and the part that went wrong.
+- **Noticing the plateau is still done by hand,** by comparing test results. Nothing in the program does it yet.
+- **The model itself hasn't changed.** Only the way of asking has. The tests now give pairs to work from: the same draft and the same fault, repaired in one answer and approved in another.
 - **It's a small test:** one answer per starting point, five faults, three tasks. The lead of the worked example over the plain check is likely, not certain.
 
 ## Known limits in detail

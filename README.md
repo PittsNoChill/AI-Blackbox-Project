@@ -66,7 +66,11 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 Recursion here means that the model gets its own answer back and works on it again, round after round. This is research: none of it is switched on in the program yet.
 
-**How the gate led here.** With the gate, Opus passed every coding test and Gemini nearly every one, from the same prompts that Qwen4 35B on a home computer got. So the information
+**The goal** is to understand when the performance of the box, meaning the gate and the memory behind it, has levelled off, and to use that to improve it. In normal use the box stays
+closed: the model works with what the gate sends and doesn't look inside. The rounds here were run on purpose, as tests.
+
+**How the gate led here.** With the gate, the local model stayed at 63 to 64% of the coding tests, whether the conversation had 60,000, 100,000 or 200,000 tokens. That was the
+plateau. Opus passed every coding test and Gemini nearly every one, from the prompts the gate makes. So the information
 was there, and what still failed was the local model itself. The gate also makes rounds affordable: one round took about 51 seconds, where a single answer with the full
 conversation took over four minutes.
 
@@ -82,7 +86,7 @@ conversation took over four minutes.
 - **What helped:** it takes one rule, works out a case with real numbers where its code goes wrong, and only then changes the code. That fixed half of the two hardest faults, which
   ordinary rounds had fixed 0 of 26 times.
 - **What didn't:** asking about all rules at once gave worse code, and changing parts of the model itself hasn't helped over two rounds yet.
-- **The goal** is a model that does this by itself, without being asked. So far only the way of asking has changed, and we pointed out which rule to look at.
+- **Not shown yet:** we noticed the plateau by hand, and pointed out which rule to look at.
 
 The tests are small, with one answer per starting point. The first row counts files that came without their file line, which the gate now accepts; without them it is 60. [Everything measured, and the limits](RESULTS.md#recursion-repeated-rounds-on-the-models-own-answer).
 
