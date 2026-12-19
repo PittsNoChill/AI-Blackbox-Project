@@ -174,11 +174,12 @@ python3 server.py            # then open http://127.0.0.1:8765
 
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
-**New since 2026-12-19,** in the source and in ContextGate.exe 1.11:
+**New since 2026-12-19,** in the source and in ContextGate.exe 1.12:
 
 - **Save files** put a project back as it was. Only open ones you made yourself or trust.
 - **[Context files](baseline/README.md)** are general facts that a new project can start with: six programming languages, work and five sciences. They have [a place of their own](baseline/README.md#how-facts-are-sent), so they don't push out what you said.
 - **[Six coding languages](#coding-languages)** instead of C# only.
+- **[Context size](#context-size):** a Default that leaves it to Ollama, and a box for your own number.
 
 **In the terminal:**
 
@@ -205,7 +206,7 @@ The context size, or window, is how much the model can hold at once. Pick it on 
   To change it, use the context length in Ollama's settings, `OLLAMA_CONTEXT_LENGTH`, or `num_ctx` in a Modelfile.
 - **Your own AI apps** follow the same choice. With Default, a size the app asks for itself is kept.
 - **Without the page,** set `MODEL_WINDOW` in `config.py`. `MODEL_SEND_WINDOW = False` there does the same as Default; put Ollama's size in `MODEL_WINDOW` then, so the gate knows it.
-- **Default and the larger range are in the source only.** ContextGate.exe 1.11 doesn't have them yet. Its box takes 8,192 to 262,144.
+- **In ContextGate.exe** since version 1.12.
 
 ## More
 
