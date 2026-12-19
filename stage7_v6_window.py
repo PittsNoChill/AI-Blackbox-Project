@@ -18,7 +18,7 @@ What is different from v5, for a chat message:
 6. The user's messages are sent whole, unless one is over BIG_TOKENS. AI replies are cut to the sentences that match.
 7. An old sentence is left out only when a clear correction replaced it. Code blocks are never read for corrections.
 
-Use: V6 = {"analyze_incoming_message": analyze_incoming_message_v6, "select_and_build_context": select_and_build_context}
+Messages are filed by analyze_incoming_message_v4, the same as in v5, so the memory and the coding prompts are the same too.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ import stage6_6_experimental_selection as sel_v1
 import stage7_experimental_selection as sel_v2
 import stage7_v4_coding_memory as v4
 import stage7_v5_followup as v5
-from stage7_experimental_analyzer import SWITCH_RE, compute_targets, message_facts
+from stage7_experimental_analyzer import SWITCH_RE, message_facts
 
 V6_VERSION = "stage7.v6_window.v1"
 ADD_TOKENS = 4000
@@ -53,6 +53,7 @@ BIG_TOKENS = 1000
 BIG_MAX_CHARS = 2000
 BM25_K1, BM25_B = 1.2, 0.75
 FILES_TASK_SUFFIX = sel_v1.FILES_TASK_SUFFIX
+RETIRED_BY_CORRECTION = ("superseded_by_correction", "cascaded_stale_model_reply")
 
 SYSTEM_TEXT = (
     "You are in a running conversation with the user. A message can start with a part called FROM MEMORY: earlier messages of "
@@ -113,15 +114,20 @@ def clear_correction_attrs(text: str) -> tuple[Any, ...]:
     return tuple(a for f in message_facts(plain) if f.attrs and (CLEAR_CUE_RE.search(f.text) or SWITCH_RE.search(f.text)) for a in f.attrs)
 
 
-def analyze_incoming_message_v6(content: str, origin: str, active_same_task_records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Files a message as v5 does, but retires an earlier one only for a clear correction."""
-    res = v4.analyze_incoming_message_v4(content, origin, active_same_task_records)
-    if origin == "user" and res.get("supersede_targets"):
-        attrs = list(clear_correction_attrs(content))
-        full = compute_targets(attrs, active_same_task_records)[0] if attrs else []
-        res["supersede_targets"] = [{"record_id": t["record_id"], "reason": t["reason"], "old_version": t["old_version"]} for t in full]
-        res["analyzer_v6"] = {"version": V6_VERSION, "clear_correction": bool(attrs)}
-    return res
+def still_usable(task_records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The records chat may use. Messages are filed as in v5, which also retires some for a correction that isn't clear, for
+    example a word in pasted code. Those come back here, for chat only; the memory itself isn't changed. A message that was
+    clearly corrected comes back too, but its corrected sentences are left out when it is sent, see Picker.add."""
+    by_id = {r["record_id"]: r for r in task_records}
+    out = []
+    for r in task_records:
+        if int(r.get("is_superseded", 0)) == 0 and r.get("lifecycle_state", "active") == "active":
+            out.append(r)
+        elif r.get("lifecycle_reason") in RETIRED_BY_CORRECTION:
+            newer = by_id.get(r.get("superseded_by_id") or "")
+            if r["origin"] == "user" or (newer and not clear_correction_attrs(newer["original_content"])):
+                out.append(dict(r, is_superseded=0, lifecycle_state="active"))
+    return out
 
 
 def _clear_corrections(records: list[dict[str, Any]]) -> list[tuple[str, str, list]]:
@@ -381,9 +387,9 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
             e.setdefault("user", r)
         elif r["origin"] == "model":
             e.setdefault("reply", r)
-    pool = [r for r in task_records if r["exchange_id"] != exclude_exchange_id and int(r.get("is_superseded", 0)) == 0
-            and r.get("lifecycle_state", "active") == "active" and r["original_content"].strip()]
-    newer = _clear_corrections([r for r in task_records if int(r.get("is_superseded", 0)) == 0])
+    usable = still_usable(task_records)
+    pool = [r for r in usable if r["exchange_id"] != exclude_exchange_id and r["original_content"].strip()]
+    newer = _clear_corrections(usable)
     mix = Mix(pool, user_prompt)
     must = set(kw.get("must_include_ids") or [])
     standing = sel_v1._standing_rules([dict(r, original_content=sel_v2.current_text(r, newer)) if r["origin"] == "user" else r for r in pool], exclude_exchange_id)
@@ -435,6 +441,3 @@ def select_and_build_context(store: Any, user_prompt: str, task_id: str, exclude
     # excluded_records stays empty: messages go in and out of the window all the time, and the lifecycle log writes one entry for
     # each change, about 87 per message. What was sent is in the log; how many weren't is in filtered_counts.
     return {"reasoning_messages": messages, "selected_items": items, "historical_superseded_items": [], "excluded_records": [], "gate_meta": meta}
-
-
-V6 = {"analyze_incoming_message": analyze_incoming_message_v6, "select_and_build_context": select_and_build_context}
