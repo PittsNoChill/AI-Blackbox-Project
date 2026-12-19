@@ -1,0 +1,142 @@
+# Context file: C++
+# One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# Check it after every edit: python3 baseline.py check baseline/cpp.txt
+# priority: 0.44
+
+# --- Numbers and math ---
+
+Dividing one int by another drops the fraction, so 7 / 2 is 3. Use static_cast<double>(7) / 2 to get 3.5.
+
+Signed integer overflow is undefined behavior, while unsigned wraps around. Use std::int64_t from <cstdint> for bigger whole numbers.
+
+v.size() is unsigned, so v.size() - 1 is a huge number for an empty vector, and a countdown with size_t i >= 0 runs forever. Cast to int or use std::ssize in C++20.
+
+Comparing a signed with an unsigned number converts the signed one, so -1 < v.size() is false. Keep both sides the same type.
+
+Floating point math has tiny errors, so 0.1 + 0.2 == 0.3 is false. Compare with std::abs(a - b) < 1e-9.
+
+std::round(2.5) is 3 and std::round(-2.5) is -3: halves go away from zero. std::floor goes down, and a cast to int cuts toward zero.
+
+The % operator (modulo, remainder) keeps the sign of the left number, so -1 % 5 is -1. To wrap an index around, use ((i % n) + n) % n with i and n both int; a size_t n, such as v.size(), gives wrong results.
+
+Random numbers: std::mt19937 rng{std::random_device{}()}; std::uniform_int_distribution<int> die(1, 6); die(rng) includes both ends. rand() is uneven and older.
+
+std::pow works on doubles and ^ means bitwise XOR. For squares write x * x. std::clamp, from <algorithm>, holds a value between two bounds.
+
+int x; leaves x with an undefined value. Write int x = 0; or int x{}; since reading an uninitialized variable gives random results.
+
+# --- Text ---
+
+std::string compares with ==. Two char pointers compared with == test the addresses; use std::strcmp or make one side a std::string.
+
+"a" + "b" fails to compile, because both are character arrays. Make one a std::string: std::string("a") + "b", or "a"s with the string literals.
+
+std::to_string(n) turns a number into text. std::stoi and std::stod read text and throw std::invalid_argument for bad input, std::out_of_range for too large.
+
+Two decimals: std::cout << std::fixed << std::setprecision(2) << x; from <iomanip>. std::format("{:.2f}", x) does it in C++20.
+
+std::getline(std::cin, line) reads a whole line. After std::cin >> n the line break is still waiting, so call std::cin.ignore before getline.
+
+To split text, put it in a std::istringstream and call std::getline(in, part, ',') in a loop. C++ lacks a split function.
+
+s.find(x) returns std::string::npos when the text is missing, which counts as true in an if. Compare: if (s.find(x) != std::string::npos).
+
+std::string_view points at text owned by something else. Returning a view of a local string leaves it dangling.
+
+# --- Containers ---
+
+v[10] past the end is undefined behavior and may crash or give garbage. v.at(10) checks and throws std::out_of_range.
+
+push_back can move the whole vector, so pointers, references and iterators to its elements become invalid. Use reserve, or keep indexes.
+
+Erasing inside a loop: it = v.erase(it) returns the next one. Simpler is v.erase(std::remove_if(v.begin(), v.end(), pred), v.end()); or std::erase_if(v, pred) in C++20.
+
+map[key] inserts a default value when the key is missing. Look up with auto it = m.find(key); if (it != m.end()), or contains in C++20, or at(key), which throws.
+
+std::map sorts by key, std::unordered_map is faster with an undefined order. A struct as key needs operator< for map, and both operator== and a std::hash for unordered_map.
+
+Counting words: ++counts[word] on a std::map<std::string, int> starts at 0 by itself.
+
+std::set stores each value once, sorted. To remove duplicates from a vector: sort it, then v.erase(std::unique(v.begin(), v.end()), v.end()).
+
+Highest first: std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.score > b.score; }); the comparison uses < or >, since <= is undefined behavior.
+
+for (auto x : v) copies each element, so changes are lost. Write for (auto& x : v) to change them and const auto& to read them cheaply.
+
+std::accumulate from <numeric> takes its type from the start value: 0 adds as int and drops fractions, 0.0 adds as double.
+
+std::vector<int> v(5, 1) holds five ones, while v{5, 1} holds the two numbers 5 and 1.
+
+A grid: std::vector<std::vector<int>> g(rows, std::vector<int>(cols, 0)); every row is separate. std::array<int, 3> has a size fixed at compile time.
+
+# --- Ownership and pointers ---
+
+Assigning a vector, string or struct copies it, so b = a gives two separate objects. Use a reference, auto& b = a, to share one.
+
+Pass large objects as const std::vector<int>& to avoid a copy, and as a plain reference & when the function changes them.
+
+Memory from new needs delete, and new[] needs delete[]. std::unique_ptr with std::make_unique frees it by itself; prefer it, or a plain local object or vector.
+
+std::unique_ptr has one owner and is moved with std::move. std::shared_ptr counts owners; two that point at each other leak, so make one a std::weak_ptr.
+
+Returning a reference or pointer to a local variable leaves it dangling. Return by value: the compiler moves or skips the copy.
+
+std::move by itself moves nothing: it lets the next constructor or assignment take the contents. The moved-from object is valid with an unspecified value.
+
+A segmentation fault (access violation) usually means a null or dangling pointer, or an index past the end. Compile with -g -fsanitize=address to see the line.
+
+# --- Classes ---
+
+struct members are public by default and class members private. A class ends with a semicolon after the closing brace.
+
+Deleting through a base pointer needs a virtual destructor: virtual ~Shape() = default; otherwise the behavior is undefined.
+
+Storing a Circle in a std::vector<Shape> cuts off its Circle part (object slicing). Store std::vector<std::unique_ptr<Shape>> instead.
+
+Mark overriding methods with override, so a mistake in the signature becomes a compiler error. virtual void draw() = 0; makes the class abstract.
+
+Members are initialized in the order they are declared in the class, whatever the order in the initializer list says.
+
+Rule of zero: let members such as vector, string and unique_ptr manage memory. A class with its own destructor usually also needs copy and move operations.
+
+A const method, int size() const, promises to leave the object as it is, and is the kind that can be called on a const reference.
+
+explicit on a constructor with one parameter stops silent conversions, such as a number turning into an object.
+
+A lambda captures by copy with [=] or [x] and by reference with [&]. References dangle when the lambda outlives the function.
+
+enum class Color { Red, Green }; is written Color::Red and needs static_cast<int> to become a number.
+
+std::optional<int> is a value that can be missing: if (r) use *r, or r.value_or(0). It comes from <optional> in C++17.
+
+Structured bindings from C++17 unpack pairs: for (const auto& [name, count] : counts). A function can return several values as a struct or std::pair.
+
+# --- Headers, linking, errors ---
+
+A header starts with #pragma once to avoid "redefinition" errors, and declares functions. Bodies go in a cpp file, or are marked inline in the header.
+
+Undefined reference, or unresolved external symbol LNK2019, is a linker error: the function is declared but its body is missing, or its cpp file is left out of the build.
+
+Template code belongs in the header. With its body in a cpp file, the linker reports undefined references.
+
+Two headers that include each other fail with "does not name a type". Write class Player; as a forward declaration in one of them, and use a pointer or reference there.
+
+using namespace std; in a header reaches every file that includes it and causes name clashes. Write std:: instead.
+
+"was not declared in this scope" is an unknown name: check the spelling, the #include, std:: in front, and that it is declared above its use.
+
+throw std::runtime_error("text") and catch (const std::exception& e) with e.what(). Destructors still run, so files and locks close by themselves.
+
+std::ifstream in("a.txt"); if (!in) tests whether the file opened. while (std::getline(in, line)) reads line by line, and the file closes at the end of the block.
+
+std::filesystem, from C++17, has exists, create_directories and directory_iterator, and path joins with /: dir / "save.txt".
+
+# --- Time and threads ---
+
+std::chrono::steady_clock::now() measures elapsed time; std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() gives the number.
+
+A std::thread needs join() before it is destroyed, or the program ends with std::terminate. Protect shared data with std::mutex and std::lock_guard.
+
+# --- Tests ---
+
+assert(x == 1) from <cassert> stops the program when false, and is removed when NDEBUG is defined, as in release builds.

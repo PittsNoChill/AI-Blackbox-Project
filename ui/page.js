@@ -50,6 +50,8 @@ async function refresh() {
   $("memory-kind").textContent = state.live ? "This page uses the LIVE memory." : "This page uses its own copy of the memory. The live one isn't touched."; $("memory-kind").classList.toggle("live", state.live);
   $("project-name").textContent = project || "Context Gate";
   $("undo").disabled = busy() || !state.undo; $("undo").title = state.undo ? `Takes back: ${state.undo.label} (${state.undo.project})` : "Nothing to undo";
+  if ($("new-start").options.length < 2) $("new-start").append(...(state.starts || []).map(s => el("option", { value: s.id, textContent: s.name })));
+  $("save").disabled = busy() || !project || !!state.waiting || !state.projects.some(p => p.name === project && p.records); $("save").title = "Keeps this project as a new save file"; $("saves-open").disabled = !project;
   $("clear").disabled = busy() || !project; $("files-open").disabled = !project; $("text").disabled = !project;
   $("send").disabled = busy() || !project || !!state.waiting; $("send").textContent = busy() ? "Working" : "Send"; $("send").title = state.waiting ? "Approve or reject the files first" : "";
   mode(); showDecision(state.waiting); pending();
@@ -194,11 +196,22 @@ function edit(name, body, suggested = "") { $("files-list").hidden = true; $("ed
 const unsaved = () => !$("editor").hidden && $("file-text").value !== clean;
 async function leaveEditor() { if (unsaved() && !await ask("Close without saving? Your changes to this file are lost.", "Close without saving")) return false; $("editor").hidden = true; $("files-list").hidden = false; return true; }
 
+// ---- save files
+async function saves() {
+  const d = await api("/api/saves?project=" + encodeURIComponent(project));
+  $("saves-folder").textContent = d.folder; if (d.problem) say(d.problem, true);
+  $("saves-list").replaceChildren(...(d.saves.length ? d.saves.map(s => el("li", {}, el("span", {}, s.auto ? "Automatic" : s.name, el("span", { className: "meta", textContent: s.messages === null ? " can't be read" : ` ${s.at ? new Date(s.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : ""}, ${many(s.messages, "message", "messages")}` })),
+    el("button", { type: "button", className: "quiet", textContent: "Open", disabled: s.messages === null || busy(), onclick: guard(async () => { if (!await ask(`Put "${project}" back as it was in this file? What came after it is taken out. Undo can bring it back.`, "Open save file")) return; await api("/api/save/open", { project, name: s.name }); $("saves").close(); shown = null; await open(project); say("The project is as it was in the save file.", false, ["Undo", undo]); }) }),
+    s.auto ? null : el("button", { type: "button", className: "quiet bad", textContent: "Remove", onclick: guard(async () => { if (await ask(`Remove the save file "${s.name}"? It goes to the trash folder.`, "Remove")) { await api("/api/save/remove", { project, name: s.name }); await saves(); } }) })))
+    : [el("li", { className: "meta", textContent: "Nothing saved yet. It starts with your first message." })]));
+}
+async function saveNow(name) { const d = await api("/api/save", { project, name }); return `Saved as "${d.name}".`; }
+
 // ---- buttons and keys
 function side(on) { $("side").classList.toggle("open", on); $("shade").hidden = !on; }
 function menu(on) { $("more-list").hidden = !on; $("more").setAttribute("aria-expanded", on); }
 function grow() { const t = $("text"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
-function newProject(on) { $("new-project").hidden = !on; $("new-open").hidden = on; if (on) $("new-name").focus(); else $("new-name").value = ""; }
+function newProject(on) { $("new-project").hidden = !on; $("new-open").hidden = on; if (on) $("new-name").focus(); else { $("new-name").value = ""; $("new-start").value = ""; } }
 function showApps() {                          // Settings: a person's own AI apps
   const a = state.apps;
   for (const id of ["apps-on", "apps-more"]) $(id).hidden = !a;
@@ -221,7 +234,7 @@ async function setApps(change) { try { await api("/api/apps", change); } finally
 async function setWindow(n) { await api("/api/window", { window: n }); $("window-typed").value = ""; await refresh(); }
 $("side-open").onclick = () => side(true); $("shade").onclick = () => side(false); $("details-close").onclick = () => details(false);
 $("new-open").onclick = () => newProject(true); $("new-name").onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); newProject(false); $("new-open").focus(); } };
-$("new-project").onsubmit = e => { e.preventDefault(); guard(async () => { const d = await api("/api/project", { name: $("new-name").value }); newProject(false); await open(d.name); $("text").focus(); })(); };
+$("new-project").onsubmit = e => { e.preventDefault(); guard(async () => { const d = await api("/api/project", { name: $("new-name").value, start: $("new-start").value || null }); newProject(false); await open(d.name); $("text").focus(); })(); };
 $("more").onclick = () => menu($("more-list").hidden);
 document.addEventListener("click", e => { if (!e.target.closest(".menu")) menu(false); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || document.querySelector("dialog[open]")) return; if (!$("more-list").hidden) { menu(false); $("more").focus(); } else if ($("side").classList.contains("open")) side(false); else details(false); });
@@ -232,12 +245,15 @@ $("composer").onsubmit = e => { e.preventDefault(); guard(async () => { const t 
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } };
 const undo = guard(async () => { await refresh(); if (!state.undo) return; if (!await ask(`Take back the last step? "${state.undo.label}" in ${state.undo.project}. This can't be redone.`, "Undo")) return; const d = await api("/api/undo", {}); shown = null; await open(d.undone.project); say(`Taken back: ${d.undone.label}`); });
 $("undo").onclick = undo;
-$("clear").onclick = guard(async () => { menu(false); if (!await ask(`Clear everything the gate remembers in "${project}", and its code? Undo can bring it back. Context files stay.`, "Clear project")) return; await api("/api/clear", { project }); shown = null; await open(project); say("The project is empty now.", false, ["Undo", undo]); });
+$("save").onclick = guard(async () => say(await saveNow(), false, ["Show save files", () => $("saves-open").onclick()]));
+$("saves-open").onclick = guard(async () => { menu(false); $("saves").showModal(); await saves(); });
+$("saves-form").onsubmit = e => { e.preventDefault(); guard(async () => { const t = await saveNow($("saves-name").value); $("saves-name").value = ""; await saves(); say(t); })(); };
+$("clear").onclick = guard(async () => { menu(false); if (!await ask(`Clear everything the gate remembers in "${project}", and its code? Undo can bring it back. Context files and save files stay.`, "Clear project")) return; await api("/api/clear", { project }); shown = null; await open(project); say("The project is empty now.", false, ["Undo", undo]); });
 
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = async () => { const d = b.closest("dialog"); if (d.id !== "files-box" || await leaveEditor()) d.close(); };
 $("files-box").oncancel = e => { if (unsaved()) { e.preventDefault(); leaveEditor().then(ok => { if (ok) $("files-box").close(); }); } };
 // ---- help
-function help(topic = "how") { side(false); $("help-" + topic).open = true; $("help").showModal(); $("help").scrollTop = 0; }
+function help(topic = "steps") { side(false); $("help-" + topic).open = true; $("help").showModal(); $("help").scrollTop = 0; }
 for (const d of document.querySelectorAll("#help > details")) d.ontoggle = () => { if (d.open && $("help").open) d.scrollIntoView({ block: "nearest" }); };
 for (const b of document.querySelectorAll("#help [data-go]")) b.onclick = guard(async () => { $("help").close(); await $("settings-open").onclick(); $(b.dataset.go).scrollIntoView(); });
 $("help-open").onclick = () => help();

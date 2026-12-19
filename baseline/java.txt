@@ -1,0 +1,146 @@
+# Context file: Java
+# One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# Check it after every edit: python3 baseline.py check baseline/java.txt
+# priority: 0.44
+
+# --- Numbers and math ---
+
+Dividing one int by another drops the fraction, so 7 / 2 is 3. Cast one side, (double) 7 / 2, to get 3.5.
+
+An int holds values up to 2,147,483,647 and wraps around silently past that (overflow). Use long with an L, 3_000_000_000L, or Math.addExact to get an exception.
+
+Floating point math has tiny errors, so 0.1 + 0.2 == 0.3 is false. Compare with Math.abs(a - b) < 1e-9, and use BigDecimal for money.
+
+new BigDecimal("0.10") is exact while new BigDecimal(0.1) carries the error along. compareTo treats 1.0 and 1.00 as equal; equals says they differ.
+
+Math.round(2.5) is 3 and Math.round(-2.5) is -2, since halves go up. Two decimals for display: String.format("%.2f", x).
+
+The % operator (modulo, remainder) keeps the sign of the left number, so -1 % 5 is -1. Math.floorMod(-1, 5) is 4, which suits wrapping an index.
+
+A random whole number from 1 to 6: random.nextInt(6) + 1, or ThreadLocalRandom.current().nextInt(1, 7). new Random(seed) repeats the same sequence.
+
+A plain 1.5 is a double; write 1.5f for float. Going from double to int needs a cast, (int) x, which cuts the decimals toward zero.
+
+# --- Text ---
+
+To compare strings, use a.equals(b). == asks for the same object in memory, so it is often false for equal text. equalsIgnoreCase ignores upper and lower case.
+
+Strings are immutable: trim, strip, toUpperCase and replace return a new String and leave the original as it was.
+
+StringBuilder joins many pieces of text in a loop far faster than + on strings: sb.append(x), then sb.toString().
+
+String.join(", ", names) turns a list of strings into one line, and line.split(",") cuts text into an array. split takes a regex, so a dot is written "\\.".
+
+Integer.parseInt(text) and Double.parseDouble(text) throw NumberFormatException on bad input. Wrap them in try and catch to check what a user typed.
+
+String.format("%s: %d", name, n) or "%s: %d".formatted(name, n) builds text; %.2f shows two decimals, %,d adds thousands separators, %n is a line break.
+
+String.format follows the computer's region, so a decimal comma can appear. Pass Locale.ROOT or Locale.US as the first argument to get a dot everywhere.
+
+Text blocks from Java 15 start with three double quotes and a line break and hold several lines of text.
+
+text.charAt(0) is a char, length() is a method on String, length is a field on arrays, and lists have size().
+
+# --- Collections ---
+
+Removing from a list inside a for-each loop throws ConcurrentModificationException. Use list.removeIf(x -> x.isDead()), or an Iterator with remove().
+
+map.get(key) returns null for a missing key. getOrDefault(key, 0) gives a fallback, and computeIfAbsent(key, k -> new ArrayList<>()).add(x) groups items.
+
+Counting things: map.merge(word, 1, Integer::sum) adds one to the count, starting at 1.
+
+HashMap has an undefined order. LinkedHashMap keeps the order of insertion and TreeMap sorts by key.
+
+HashSet stores each value once: new HashSet<>(list) removes duplicates, LinkedHashSet also keeps the order. set.add(x) returns false for a duplicate.
+
+List.of and Map.of make unmodifiable collections: add throws UnsupportedOperationException. Wrap them, new ArrayList<>(List.of(1, 2)), to change them.
+
+Arrays.asList(array) has a fixed size backed by the array: set works, add throws UnsupportedOperationException.
+
+list.remove(1) on a List<Integer> removes the element at index 1. list.remove(Integer.valueOf(1)) removes the value 1.
+
+Sorting: list.sort(Comparator.comparingInt(Player::score).reversed()) puts the highest first, and thenComparing adds a second key.
+
+Comparing with (a, b) -> a.x - b.x overflows for large values. Use Integer.compare(a.x, b.x) or Comparator.comparingInt.
+
+Integer objects compared with == are the same object for -128 to 127 alone. Use equals for Integer and Long values in a list, or unbox with intValue() for Integer and longValue() for Long.
+
+ArrayDeque serves as a queue with add and poll, and as a stack with push and pop. PriorityQueue hands out the smallest element first.
+
+b = a shares one list. new ArrayList<>(a) makes a separate shallow copy; the objects inside are still shared.
+
+Arrays print as [I@1b6d: use Arrays.toString(a), or Arrays.deepToString(grid) for rows. Arrays.equals compares contents, since == and equals compare the object.
+
+# --- Streams and lambdas ---
+
+Streams: list.stream().filter(x -> x.price() > 10).map(Item::name).toList() returns an unmodifiable list, from Java 16. Earlier: collect(Collectors.toList()).
+
+mapToInt(Item::count).sum() adds up numbers, average() gives an OptionalDouble, and Collectors.groupingBy(Item::kind) builds a map of lists.
+
+A stream can be used once. A second terminal call throws IllegalStateException: stream has already been operated upon or closed.
+
+Local variables used in a lambda need to be final or effectively final, assigned once. Copy the loop counter to a new variable, or use an array or AtomicInteger.
+
+# --- Classes ---
+
+A class used as a key in HashMap or in a HashSet needs both equals and hashCode. Records have them by default.
+
+record Point(int x, int y) { } gives a constructor, accessors x() and y(), equals, hashCode and toString, from Java 16. Its fields are final.
+
+Printing an object shows Cart@1b6d3586 until the class overrides toString().
+
+static belongs to the class, shared by all objects. Non-static method cannot be referenced from a static context means an object is needed first: new App().run().
+
+Java passes references by value: a method can change the object it gets, while assigning a new object to the parameter leaves the caller's variable as it was.
+
+private is visible in the class, the default in the package, protected also in subclasses, public everywhere. A public class sits in a file with its own name.
+
+An interface lists methods and can hold default methods. A class extends one class and implements many interfaces; abstract classes can also hold fields.
+
+super(...) calls the parent constructor and comes first in the constructor; from Java 25 checks may stand before it. Without it Java calls the parent's empty constructor, an error when there is none.
+
+An enum can have fields and methods. values() lists all members, valueOf("RED") throws IllegalArgumentException for an unknown name, and == is fine for comparing.
+
+A switch expression returns a value: var label = switch (day) { case SAT, SUN -> "weekend"; default -> "work"; }; arrows have no fall-through, from Java 14.
+
+Pattern matching from Java 16: if (shape instanceof Circle c) gives c as a Circle at once, with the cast left out.
+
+Generics take objects, so List<Integer> and List<Double> in place of List<int>. List<Integer> is unrelated to List<Number>; accept List<? extends Number> instead.
+
+# --- Errors, files, resources ---
+
+NullPointerException means a method or field was used on null. The message says what was null by default from Java 15; Objects.requireNonNull finds it early.
+
+Optional<T> says a value can be missing: opt.orElse(x), opt.ifPresent(...), opt.map(...). get() on an empty one throws NoSuchElementException.
+
+Checked exceptions such as IOException need try and catch or throws in the method's head. RuntimeException and its subclasses are free of that.
+
+try (var in = Files.newBufferedReader(path)) { } closes the file by itself, also after an error. It works for everything that is AutoCloseable.
+
+Files.readString(Path.of("a.txt")), Files.writeString(path, text) and Files.readAllLines(path) handle small text files in one call, with UTF-8.
+
+scanner.nextLine() right after nextInt() returns an empty line, because the line break is still waiting. Read whole lines and convert with Integer.parseInt.
+
+# --- Time and threads ---
+
+LocalDate, LocalDateTime and Instant from java.time are immutable: date.plusDays(1) returns a new one. ChronoUnit.DAYS.between(a, b) counts days; months start at 1.
+
+System.nanoTime() measures elapsed time; divide by 1_000_000 for milliseconds. Thread.sleep(500) pauses and throws InterruptedException.
+
+count++ from several threads loses updates. Use AtomicInteger.incrementAndGet(), synchronized, or ConcurrentHashMap for shared maps.
+
+ExecutorService pool = Executors.newFixedThreadPool(4) runs tasks; submit returns a Future, whose get() waits. The program keeps running until shutdown().
+
+# --- Compiler messages ---
+
+Error "cannot find symbol" means an unknown name: check the spelling, the import such as import java.util.List, and whether the variable is declared in that block.
+
+Error "incompatible types: possible lossy conversion from double to int" needs a cast, (int) x, or a variable of type double.
+
+Error "variable might not have been initialized" means a path exists where the local variable has no value. Give it one at the declaration.
+
+Error "missing return statement" means a path through the method ends without a value, often an if without else.
+
+# --- Tests ---
+
+assert x > 0 : "message"; is skipped unless the program starts with java -ea. JUnit 5 marks tests with @Test and has assertEquals(expected, actual) and assertThrows.

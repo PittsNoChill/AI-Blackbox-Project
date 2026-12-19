@@ -1,0 +1,69 @@
+# Baseline file: Research, physics
+# One fact per paragraph. Lines starting with # are notes for people and are not loaded.
+# priority: 0.44
+
+# --- Motion and energy ---
+
+Velocity is the rate of change of position, and acceleration the rate of change of velocity. With constant acceleration, x = x0 + v0*t + a*t^2/2.
+
+Newton's second law: force equals mass times acceleration, F = m*a, in newtons. Zero net force means constant velocity.
+
+Newton's third law: forces come in pairs, equal in size and opposite in direction, acting on two different objects.
+
+Mass is the amount of matter in kilograms. Weight is the pull of gravity on it, m*g, with g about 9.81 m/s^2 at Earth's surface.
+
+Kinetic energy is m*v^2/2, so doubling speed takes four times the energy. Gravitational potential energy near the ground is m*g*h.
+
+Work is force times distance along the force, in joules. Power is work per second, in watts.
+
+Momentum is m*v. The total momentum of an isolated system stays constant, in every collision.
+
+In an elastic collision kinetic energy is conserved. In an inelastic one part of it turns into heat and deformation.
+
+Newtonian gravity: F = G*m1*m2/r^2, so doubling the distance cuts the pull to a quarter.
+
+Circular motion needs an inward (centripetal) acceleration of v^2/r. Torque is force times lever arm, and it changes angular momentum.
+
+A pendulum with small swings has a period of 2*pi*sqrt(L/g), which depends on length and is independent of mass.
+
+# --- Heat and matter ---
+
+Temperature measures the average kinetic energy of particles. Heat is energy moving from hot to cold. Kelvin equals Celsius plus 273.15.
+
+First law of thermodynamics: the change in internal energy equals heat added minus work done by the system.
+
+Second law of thermodynamics: the entropy of an isolated system stays the same or grows, which gives processes a direction.
+
+Ideal gas law: P*V = n*R*T, with T in kelvin. Pressure is force per area, in pascals.
+
+# --- Waves, light and electricity ---
+
+Wave speed equals frequency times wavelength. Light in vacuum travels 299,792,458 m/s, and higher frequency means shorter wavelength.
+
+Refraction bends light between materials: n1*sin(angle1) = n2*sin(angle2), Snell's law.
+
+Ohm's law: voltage = current * resistance, V = I*R. Electrical power is P = V*I.
+
+Resistors in series add. In parallel their reciprocals add, so the total is smaller than the smallest one.
+
+Like charges repel and unlike charges attract, with a force proportional to q1*q2/r^2, Coulomb's law.
+
+A changing magnetic field creates a voltage, called electromagnetic induction. Generators and transformers use it.
+
+# --- Modern physics ---
+
+Special relativity: the speed of light is the same for every observer, so moving clocks run slow and moving lengths shrink along the motion.
+
+Mass and energy are equivalent: the rest energy of a mass is E = m*c^2.
+
+Light comes in photons of energy E = h*f, where h is the Planck constant and f the frequency.
+
+Heisenberg's uncertainty principle: position and momentum have a joint limit on precision, delta x * delta p >= h/(4*pi).
+
+Half-life is the time for half of a radioactive sample to decay. After three half-lives one eighth is left.
+
+# --- Measurement ---
+
+SI base units: meter, kilogram, second, ampere, kelvin, mole, candela. Both sides of an equation share the same units, a quick test for mistakes.
+
+Precision is how close repeated measurements are to each other. Accuracy is how close they are to the true value.

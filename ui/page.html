@@ -11,9 +11,10 @@
 <nav id="side" aria-label="Projects">
   <h1>Context Gate</h1>
   <button id="new-open" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>New project</button>
-  <form id="new-project" hidden><input id="new-name" aria-label="Name of the new project" placeholder="Project name" maxlength="60" autocomplete="off"><button class="main">Add</button></form>
+  <form id="new-project" hidden><input id="new-name" aria-label="Name of the new project" placeholder="Project name" maxlength="60" autocomplete="off"><button class="main">Add</button>
+    <label>Start with<select id="new-start"><option value="">Nothing</option></select></label></form>
   <ul id="projects"></ul>
-  <button id="help-open" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2M8 11.4h.01"/></svg>Help</button>
+  <button id="help-open" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2M8 11.4h.01"/></svg>Instructions</button>
   <button id="settings-open" type="button"><span><strong id="ai-now"></strong><span class="meta" id="window-now"></span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg><span class="sr">Settings</span></button>
 </nav>
 <div id="shade" hidden></div>
@@ -21,10 +22,12 @@
   <header>
     <button id="side-open" class="quiet icon" type="button" aria-label="Projects"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
     <h2 id="project-name"></h2>
+    <button id="save" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8L13.5 5v8.5h-11v-11zM5 2.5V6h5V2.5M5 13.5V9.5h6v4"/></svg>Save</button>
     <button id="undo" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 3 6l3 3M3 6h6a4 4 0 0 1 0 8H6"/></svg>Undo</button>
     <div class="menu">
       <button id="more" class="quiet icon" type="button" aria-label="More for this project" aria-haspopup="menu" aria-expanded="false" aria-controls="more-list"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h.01M8 8h.01M13 8h.01" class="dots"/></svg></button>
       <div id="more-list" role="menu" hidden>
+        <button id="saves-open" role="menuitem" type="button">Save files</button>
         <button id="files-open" role="menuitem" type="button">Context files</button>
         <button id="clear" role="menuitem" type="button" class="bad">Clear project...</button>
       </div>
@@ -87,8 +90,18 @@
 </dialog>
 
 <dialog id="help" aria-labelledby="help-title">
-  <div class="head"><h2 id="help-title">Help</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
-  <details name="help" id="help-how" open><summary>How it works</summary><div><p>An AI forgets. The Context Gate sits between you and the AI and remembers for it.</p>
+  <div class="head"><h2 id="help-title">Instructions</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <details name="help" id="help-steps" open><summary>Step by step</summary><div><ol class="steps">
+<li><strong>Make a project.</strong> Click New project at the top left, type a name and click Add. Use one project for each subject, for example one for work and one for a game. <strong>Start with</strong> can give it general facts about a language or a field, or you leave it at Nothing.</li>
+<li><strong>Check which AI answers.</strong> It's shown at the bottom left. Click there to switch between the model on your computer and an outside AI with your own key.</li>
+<li><strong>Write your message</strong> in the box at the bottom and press Enter. <strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for C# files.</li>
+<li><strong>Say the important things plainly.</strong> "The budget is 4,000 dollars" is remembered and sent again when it fits. When something changes, just say the new value.</li>
+<li><strong>Look at what the AI got.</strong> Click What was sent under an answer. It lists what the gate picked from the memory.</li>
+<li><strong>In Code, decide about the files.</strong> You see what would change and whether it builds. Nothing is written before you click Approve.</li>
+<li><strong>Went wrong?</strong> Undo at the top takes back the last step.</li>
+<li><strong>Save when you like.</strong> The gate keeps one save file up to date by itself. Click Save at the top to keep an extra one, for example before you try something big.</li></ol>
+<p>Come back any time: click the project on the left and write on. You don't have to explain everything again.</p></div></details>
+  <details name="help" id="help-how"><summary>How it works</summary><div><p>An AI forgets. The Context Gate sits between you and the AI and remembers for it.</p>
 <ol><li>You write a message.</li><li>The gate looks through this project's memory and picks what fits.</li><li>The AI gets your message with those pieces, and answers.</li><li>Your message and the answer are stored for next time.</li></ol>
 <p>Only what helps is sent, not the whole history. Each project has its own memory, and they don't mix.</p></div></details>
   <details name="help" id="help-good"><summary>Getting good answers</summary><div><ul><li><strong>Say facts and decisions plainly.</strong> "The shop opens at 7 am" is easier to find later than a hint.</li>
@@ -98,6 +111,11 @@
   <details name="help" id="help-fix"><summary>Fixing mistakes</summary><div><ul><li><strong>Something changed:</strong> just say so, for example "The shop opens at 8 am now, not 7". The newer one counts.</li>
 <li><strong>Take back the last step:</strong> use Undo at the top. You can go back up to 50 steps, one at a time, in all projects. An undo can't be redone.</li>
 <li><strong>Start over:</strong> open the three dots at the top and pick Clear project. Undo can still bring it back.</li></ul></div></details>
+  <details name="help" id="help-saves"><summary>Save files</summary><div><p>A save file holds one project: what the gate remembers of it, and its code.</p>
+<ul><li><strong>By itself:</strong> the gate keeps one file for each project and writes it again after every step. Its name is Automatic.</li>
+<li><strong>By hand:</strong> Save at the top makes a new file with the date as its name. These are never overwritten.</li>
+<li><strong>Going back:</strong> open the three dots, pick Save files, and click Open next to one. The project is put back as it was then. Undo takes that back.</li></ul>
+<p>Clearing a project leaves its save files alone. The automatic one is written again with your next message, so save by hand first if you want to keep the old state. The list shows the folder the files are in.</p></div></details>
   <details name="help" id="help-sent"><summary>Seeing what the AI got</summary><div><p>Click <strong>What was sent</strong> under an answer. It shows the memory the gate picked, your message, and how much room they took.</p>
 <p>If an answer misses something, look here first. If the missing fact isn't in the list, ask again with the words you used back then.</p></div></details>
   <details name="help" id="help-code"><summary>Chat and Code</summary><div><p><strong>Chat</strong> is for questions, plans and notes. <strong>Code</strong> is for C# files.</p>
@@ -115,7 +133,9 @@
 <p>A chat is remembered once you send a second message in it. To store a single question, use Keep in the settings, under Recent messages from apps. Tool results and pictures are passed on but not stored.</p>
 <p>If you paste an email into a chat and go on, it's stored as your own words.</p>
 <button type="button" data-go="apps-title">Open this setting</button></div></details>
-  <details name="help" id="help-files"><summary>Context files</summary><div><p>You can save notes and other text with a project, under the three dots at the top. <strong>The gate doesn't read them yet,</strong> so the AI doesn't see them. If it should know something now, write it in a message.</p></div></details>
+  <details name="help" id="help-files"><summary>Context files</summary><div><p><strong>Facts to start with:</strong> a new project can begin with a file of general facts, for coding, work or research. Pick it under Start with. From then on the gate sends a fact when it fits your message, like anything else it remembers. In What was sent, these facts stand among your own messages. What you say later counts more.</p>
+<p>It has to be picked when the project is made. Take only what the project needs: facts use some of the room.</p>
+<p><strong>Your own files:</strong> you can also save notes and other text with a project, under the three dots at the top. The gate doesn't read those yet, so the AI doesn't see them. If it should know something now, write it in a message.</p></div></details>
   <details name="help" id="help-data"><summary>Where your data is</summary><div><p>The memory stays on the computer that runs the gate. The page only answers on that computer.</p>
 <p>Something leaves that computer only when you use an outside AI, on this page or in an app: your message and the memory picked for it.</p>
 <p>A key you save here is kept on that computer and never shown again. You can remove it in the settings.</p></div></details>
@@ -144,6 +164,15 @@
     <label>Text<textarea id="file-text" rows="14"></textarea></label>
     <div class="row"><button class="main">Save</button><button type="button" id="file-cancel" class="quiet">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="saves" aria-labelledby="saves-title">
+  <div class="head"><h2 id="saves-title">Save files</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="notice" role="status" hidden></div>
+  <p class="meta">The gate writes the automatic file again after every step. The others stay as they are.</p>
+  <ul id="saves-list"></ul>
+  <form id="saves-form" class="row"><label for="saves-name">Name of a new file</label><input id="saves-name" maxlength="80" autocomplete="off" placeholder="Today's date"><button class="main">Save</button></form>
+  <p class="meta">Folder: <code id="saves-folder"></code></p>
 </dialog>
 
 <dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><div class="row"><button id="ask-no" type="button" class="quiet">Cancel</button><button id="ask-yes" type="button" class="main"></button></div></dialog>

@@ -148,7 +148,7 @@ Coding mode writes **C#** and builds it with .NET. You see whether it compiles a
 download. Set another one as `DEFAULT_MODEL` in `config.py`. With little graphics memory, also lower `MODEL_WINDOW` there, for example to 8192.
 The gate, the page and the C# builds have run on both Linux and Windows. macOS hasn't been tried.
 
-**In the browser,** with projects, undo, coding mode and a view of what was sent:
+**In the browser,** with projects, undo, save files, coding mode and a view of what was sent:
 
 ```bash
 cd ui
@@ -156,6 +156,9 @@ python3 server.py            # then open http://127.0.0.1:8765
 ```
 
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
+
+**New since 2026-12-19:** save files that put a project back as it was, and [context files](baseline/README.md), general facts that a new project can start with: six programming languages, work and five sciences.
+Coding mode still builds C# only. Both are in the source, and not in the current ContextGate.exe yet.
 
 **In the terminal:**
 
@@ -170,6 +173,7 @@ Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. G
 ## More
 
 - [CODE.md](CODE.md): how the code is laid out, the versions of the gate, and the checks.
+- [baseline/](baseline/README.md): the context files, and how to write your own.
 - [test_kit/](test_kit/README.md): see what the gate keeps of your own conversations.
 - [public_tests/](public_tests/README.md): the tests you can repeat yourself.
 - [windows/](windows/README.md): the source files of the Windows program, and how to build it.

@@ -1,0 +1,47 @@
+# Baseline file: Research, chemistry
+# One fact per paragraph. Lines starting with # are notes for people and are not loaded.
+# priority: 0.44
+
+The atomic number is the count of protons and defines the element. Isotopes share it but differ in neutrons, so they differ in mass.
+
+An ion is an atom or molecule with a charge. Losing electrons makes a positive cation, gaining them a negative anion.
+
+Ionic bonds form by transfer of electrons, typically metal with nonmetal. Covalent bonds share electrons between atoms.
+
+Electronegativity is an atom's pull on shared electrons. A large difference makes a bond polar; fluorine has the highest value.
+
+A mole is 6.022 x 10^23 particles, Avogadro's number. Moles equal mass in grams divided by molar mass.
+
+Molarity is moles of solute per liter of solution. Diluting follows C1*V1 = C2*V2.
+
+A balanced equation has the same atoms of each element on both sides. The limiting reagent runs out first and sets the yield.
+
+Percent yield is actual yield divided by theoretical yield, times 100.
+
+pH is -log10 of the hydrogen ion concentration. Pure water at 25 C is 7, lower is acidic, higher is basic, and each step is a factor of ten.
+
+A Bronsted acid donates a proton and a base accepts one. A buffer, a weak acid with its conjugate base, resists changes in pH.
+
+Oxidation is loss of electrons and reduction is gain (OIL RIG). In a redox reaction the oxidizing agent is itself reduced.
+
+Exothermic reactions release heat, with negative enthalpy change. Endothermic reactions absorb it.
+
+Gibbs free energy: dG = dH - T*dS. At constant temperature and pressure a negative value means the reaction can proceed spontaneously, though perhaps slowly.
+
+A catalyst speeds up a reaction by lowering its activation energy, is regenerated at the end, and leaves the equilibrium position unchanged.
+
+Le Chatelier's principle: a system at equilibrium shifts to oppose a change in concentration, pressure or temperature.
+
+Reaction rate rises with temperature and concentration. A first-order reaction has a constant half-life.
+
+Hydrogen bonds are attractions between a hydrogen on N, O or F and a lone pair nearby. They give water its high boiling point.
+
+Like dissolves like: polar solvents such as water dissolve salts and polar molecules, nonpolar ones such as hexane dissolve oils.
+
+Organic chemistry studies carbon compounds. Carbon forms four bonds, and functional groups such as -OH (alcohol) and -COOH (carboxylic acid) set the behavior.
+
+Isomers share a molecular formula but differ in structure. Enantiomers are mirror images, which can act differently in the body.
+
+Chromatography separates a mixture by how strongly each part sticks to a surface. Mass spectrometry identifies molecules by mass-to-charge ratio.
+
+NMR spectroscopy reveals the environment of atoms such as hydrogen and carbon. Infrared (IR) spectroscopy reveals functional groups.

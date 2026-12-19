@@ -1,0 +1,140 @@
+# Baseline file: C#
+# One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# Check it after every edit: python3 baseline.py check baseline/csharp.txt
+# priority: 0.44
+
+# --- Numbers and math ---
+
+Math.Log(x) is the natural logarithm, ln. The log of one plus x is written Math.Log(1 + x), since the Math class lacks a Log1p function.
+
+Math.Log(x, 2) gives the base 2 logarithm and Math.Log10(x) the base 10 one. Math.Exp(x) is e to the power x, and Math.Pow(a, b) raises a to any power.
+
+Math.Round sends halves to the nearest even number, so 2.5 rounds to 2. Pass MidpointRounding.AwayFromZero to round 2.5 up to 3.
+
+Dividing one int by another int drops the fraction, so 5 / 2 is 2. Cast one side to double or float to get 2.5.
+
+Casting a double to int cuts the decimals toward zero, so (int)-2.9 is -2. Math.Floor goes down, Math.Ceiling goes up.
+
+The % operator (modulo, remainder) keeps the sign of the left number, so -1 % 5 is -1. To wrap an index around, use ((i % n) + n) % n.
+
+Math.Clamp(value, min, max) holds a number between two bounds. Math.Min and Math.Max pick the smaller or larger of two.
+
+A plain decimal literal such as 1.5 is a double. Write 1.5f for float, and 1.5m for decimal, the type suited to money.
+
+Floating point math has tiny errors, so 0.1 + 0.2 == 0.3 is false for double. Compare with a tolerance: Math.Abs(a - b) < 1e-9.
+
+An int holds values up to 2,147,483,647 and wraps around silently past that (integer overflow). Use long for bigger whole numbers, or a checked block to get an exception.
+
+new Random(seed) repeats the same random sequence for the same seed. Next(1, 7) returns 1 to 6, because the upper bound is left out.
+
+# --- Text ---
+
+String interpolation puts values in text: $"{name}: {score:0.00}" shows two decimals, and {n:N0} adds thousands separators.
+
+Parsing and printing numbers follow the computer's regional settings, so a decimal comma can appear. Pass CultureInfo.InvariantCulture to get a dot on every machine.
+
+Strings are immutable: Trim, ToUpper, Substring and Replace hand back a new string and leave the original as it was.
+
+StringBuilder, in System.Text, joins many pieces of text in a loop far faster than adding strings with +.
+
+string.Join(", ", names) turns a collection into one line of text, and line.Split(',') cuts text into an array.
+
+To compare text while ignoring upper and lower case, use string.Equals(a, b, StringComparison.OrdinalIgnoreCase).
+
+int.TryParse(text, out int n) returns false on bad input, while int.Parse throws a FormatException. double.TryParse works the same way.
+
+string.IsNullOrWhiteSpace(s) catches null, empty and blank text in one test.
+
+# --- Collections ---
+
+Arrays have Length, List<T> has Count, and any LINQ sequence has the Count() method. An array has a fixed size; a List grows with Add.
+
+Indexes start at 0, so the last element is items[items.Count - 1]. Going past the end throws ArgumentOutOfRangeException for a List and IndexOutOfRangeException for an array.
+
+Adding or removing elements inside a foreach over the same List throws InvalidOperationException. Loop backwards with for, or call RemoveAll(x => condition).
+
+Reading a missing key from a Dictionary throws KeyNotFoundException. TryGetValue(key, out var value) looks it up safely.
+
+HashSet<T> stores each value once and its Contains is fast, which suits duplicates and membership tests.
+
+Queue<T> is first in, first out, with Enqueue and Dequeue. Stack<T> is last in, first out, with Push and Pop.
+
+list.Sort((a, b) => a.Score.CompareTo(b.Score)) sorts the List in place, ascending. Swap a and b for descending order.
+
+LINQ needs using System.Linq. OrderBy, Where and Select leave the source as it was and return a new sequence; ToList() stores the result.
+
+A LINQ query runs each time it is enumerated, which is called deferred execution. ToList() or ToArray() runs it once and saves the outcome.
+
+Assigning a List to a second variable shares one list. new List<T>(original) makes a separate shallow copy.
+
+The enumeration order of a Dictionary is undefined. SortedDictionary sorts by key, and a List preserves insertion order.
+
+# --- Types ---
+
+A class is a reference type: variables share one object. A struct is a value type: assigning it or passing it copies the data.
+
+Editing a field of a struct inside a List gives compiler error CS1612, because the indexer returns a copy. Copy it to a variable, edit, then assign it back.
+
+For classes, == compares references unless the operator is overloaded. Override Equals and GetHashCode together so equal objects work as Dictionary keys.
+
+Enum members are ints counting from 0 by default. (int)value converts to a number, Enum.TryParse reads a name, and [Flags] with powers of two lets members combine.
+
+const is fixed at compile time. readonly is assigned in the declaration or constructor, and it still lets the contents of a List change.
+
+An auto property such as public int Health { get; private set; } is readable everywhere and writable inside its own class.
+
+int? is a nullable int, with HasValue and Value. a ?? b supplies a fallback for null, and obj?.Name gives null when obj is null.
+
+An interface lists members a class implements. An abstract class can also hold code and fields, and a class inherits from one base class but many interfaces.
+
+A virtual method is changed in a subclass with override. base.Method() calls the parent version.
+
+A method can return several values as a tuple: (int min, int max) Range(). out and ref parameters are the older way.
+
+A switch expression returns a value: var name = tier switch { 1 => "low", 2 => "high", _ => "other" }; the underscore is the default case.
+
+An extension method is a static method in a static class whose first parameter is marked with this.
+
+Generic constraints go after where: where T : class, where T : struct, where T : new(), or an interface such as where T : IComparable<T>.
+
+Class members are private by default and top-level types are internal. public opens them to other assemblies, protected to subclasses.
+
+Records, from C# 9, compare by value and copy with a with expression: var b = a with { X = 2 };
+
+# --- Events, errors, files, async ---
+
+Action is a delegate returning void, and Func<int, string> takes an int and returns a string. An event is raised with Changed?.Invoke(value).
+
+Subscribe to an event with += and unsubscribe with -=. A forgotten subscription keeps the listener in memory, a common leak.
+
+Lambdas capture the variable itself, so callbacks made in a for loop all see the final i. Copy it to a local inside the loop body first.
+
+Inside catch, a bare throw; preserves the original stack trace, while throw ex; resets it. finally runs in both the success and the error case.
+
+A using statement calls Dispose at the end of the block, which closes files and streams even after an exception.
+
+File.ReadAllText and File.WriteAllText, in System.IO, read and write a whole file. Path.Combine builds paths that work on Windows and Linux.
+
+await pauses an async method and frees the thread. Async methods return Task or Task<T>; exceptions from async void are hard to catch.
+
+Stopwatch, in System.Diagnostics, measures elapsed time. DateTime.UtcNow gives the clock time, and subtracting two dates gives a TimeSpan.
+
+# --- Compiler errors ---
+
+Error CS0246 means a type or namespace is unknown, often a missing using line or assembly reference. CS0103 is an unknown name in the current scope.
+
+Error CS1061 means the type lacks that method or property: check spelling, the type of the variable, and any missing using for extension methods.
+
+Error CS0266 means a cast is missing, for example double to int: write (int)x. CS0029 means the types lack an implicit conversion; text to number needs int.Parse or int.TryParse.
+
+A NullReferenceException comes from using a member on a null variable. Check that the object was created or assigned first.
+
+# --- C# inside Unity ---
+
+Unity 2021.2 through Unity 6 compile C# 9. File-scoped namespaces, raw string literals and collection expressions belong to later versions and fail there.
+
+In Unity, records and init setters need a hand-written IsExternalInit class in System.Runtime.CompilerServices.
+
+Destroyed Unity objects compare equal to null with ==, but the ?. and ?? operators skip that check. Use if (obj != null) for GameObjects and components.
+
+Unity's Mathf works on float and System.Math on double. UnityEngine.Random.Range with ints leaves out the upper bound, and with floats includes it.

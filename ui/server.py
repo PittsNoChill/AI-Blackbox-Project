@@ -35,7 +35,7 @@ class App:
         e, j = self.e, self.job
         snaps = e.snapshots()
         return {"version": eng.UI_VERSION, "live": e.live, "window": e.window, "default_window": eng.DEFAULT_WINDOW,
-                "model": eng.config.DEFAULT_MODEL, "ai": e.ai(), "projects": e.projects(), "undo": snaps[-1] if snaps else None, "undo_steps": len(snaps),
+                "model": eng.config.DEFAULT_MODEL, "ai": e.ai(), "projects": e.projects(), "starts": [{"id": c["id"], "name": c["name"]} for c in eng.baseline.choices()], "save_problem": e.save_problem, "undo": snaps[-1] if snaps else None, "undo_steps": len(snaps),
                 "job": None if j is None else {k: j[k] for k in ("id", "project", "text", "coding", "done")} | {"seconds": round(time.time() - j["t0"])},
                 "waiting": e.waiting() if j is None or j["done"] else None, "apps": self.apps.state()}
 
@@ -72,6 +72,7 @@ class App:
         if path == "/api/job": return self.job_state(q.get("id", ""))
         if path == "/api/history": return {"turns": e.history(p)}
         if path == "/api/sent": return e.sent(q.get("exchange", ""))
+        if path == "/api/saves": return e.saves(p)
         if path == "/api/files": e._known(p); return {"files": e.context_files(p)}
         if path == "/api/file": return {"text": e.read_file(p, q.get("name", ""))}
         raise KeyError(path)
@@ -86,7 +87,10 @@ class App:
                    "/api/apps": lambda: self.apps.change(b.get("on"), b.get("project")),
                    "/api/apps/remember": lambda: self.apps.remember(b.get("name"), b.get("on")),
                    "/api/apps/keep": lambda: self.apps.keep(b.get("id")),
-                   "/api/project": lambda: {"name": self.e.new_project(b.get("name"))},
+                   "/api/project": lambda: {"name": self.e.new_project(b.get("name"), b.get("start"))},
+                   "/api/save": lambda: self.e.save(b.get("project"), b.get("name")),
+                   "/api/save/open": lambda: {"ok": self.e.load_save(b.get("project"), b.get("name")) is None},
+                   "/api/save/remove": lambda: {"ok": self.e.remove_save(b.get("project"), b.get("name")) is None},
                    "/api/clear": lambda: {"ok": self.e.clear_project(b.get("project")) is None},
                    "/api/undo": lambda: {"undone": self.e.undo()},
                    "/api/decide": lambda: self.e.decide(b.get("approve")),

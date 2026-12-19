@@ -12,7 +12,9 @@ import shutil
 import sqlite3
 import sys
 import time
+import urllib.parse
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,7 @@ GATE_DIR = Path(os.environ.get("CONTEXT_GATE_DIR") or (_PARENT if (_PARENT / "ga
 sys.path.insert(0, str(GATE_DIR))
 sys.dont_write_bytecode = True          # leave nothing behind in the gate's folder
 
+import baseline  # noqa: E402
 import config  # noqa: E402
 import gate  # noqa: E402
 import live_coding  # noqa: E402
@@ -36,6 +39,8 @@ WINDOW_MIN, WINDOW_MAX = 8192, 262144
 DEFAULT_WINDOW = config.MODEL_WINDOW
 KEEP_SNAPSHOTS = 50
 KEEP_REPLACED = 10
+AUTOSAVE, SAVE_ENDING = "autosave", ".gatesave"
+NOT_SAVED = {"bin", "obj", "out", "packages", "node_modules", "__pycache__"}     # made again when needed
 MAX_FILE_BYTES = 2_000_000
 FILES_SUFFIX = "::files"
 PROJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}\Z")
@@ -71,7 +76,8 @@ class Engine:
         data = self.home / ("live" if live else "data")
         self.snap_dir, self.sent_dir = data / "snapshots", data / "sent"
         self.files_dir, self.trash_dir = data / "context_files", data / "context_files_trash"
-        for d in (self.snap_dir, self.sent_dir, self.files_dir, self.trash_dir):
+        self.saves_dir, self.saves_trash, self.save_problem = data / "saves", data / "saves_trash", ""
+        for d in (self.snap_dir, self.sent_dir, self.files_dir, self.trash_dir, self.saves_dir):
             d.mkdir(parents=True, exist_ok=True)
         self.replaced_dir = data / "workspaces_replaced"
         self.settings_file, self.projects_file = data / "settings.json", data / "projects.json"
@@ -184,7 +190,7 @@ class Engine:
 
     def projects(self) -> list[dict[str, Any]]:
         rows = {t: {"name": t, "records": n, "last": last} for t, n, last in self._query(
-            "select task_id, count(*), max(created_at_utc) from context_records group by task_id") if not t.endswith(FILES_SUFFIX)}
+            "select task_id, count(*), max(created_at_utc) from context_records where coalesce(source,'') not like 'baseline:%' group by task_id") if not t.endswith(FILES_SUFFIX)}
         for name in self._empty_projects():
             rows.setdefault(name, {"name": name, "records": 0, "last": ""})
         for r in rows.values():
@@ -210,7 +216,7 @@ class Engine:
             raise UserError("That project does not exist.")
         return project
 
-    def new_project(self, name: Any) -> str:
+    def new_project(self, name: Any, start: Any = None) -> str:
         name = name.strip() if isinstance(name, str) else ""
         if not PROJECT_RE.match(name):
             raise UserError("Use letters, numbers, spaces, - and _ for the name, up to 60 characters.")
@@ -219,7 +225,18 @@ class Engine:
         same = next((p["name"] for p in self.projects() if self._folder(p["name"]) == self._folder(name)), None)
         if same:
             raise UserError(f'"{same}" already uses the folder this name would get. Pick a different name.')
+        files = []
+        if start:
+            files = next((c["files"] for c in baseline.choices() if c["id"] == start), None)
+            if files is None:
+                raise UserError("Pick what to start with from the list.")
         self.projects_file.write_text(json.dumps(self._empty_projects() + [name]))
+        if files:
+            try:
+                baseline.load(self.store, name, files)
+            except baseline.BaselineError as exc:
+                self.projects_file.write_text(json.dumps([p for p in self._empty_projects() if p != name]))
+                raise UserError(f"A context file has a mistake: {exc}") from None
         return name
 
     def history(self, project: str) -> list[dict[str, Any]]:
@@ -227,7 +244,7 @@ class Engine:
         out: dict[str, dict[str, Any]] = {}
         for ex, origin, text, at, kind in self._query(
                 "select exchange_id, origin, original_content, created_at_utc, info_type from context_records "
-                "where task_id=? order by created_at_utc, rowid", (project,)):
+                "where task_id=? and coalesce(source,'') not like 'baseline:%' order by created_at_utc, rowid", (project,)):
             e = out.setdefault(ex, {"exchange_id": ex, "at": at, "user": "", "reply": "", "result": "",
                                     "sent": (self.sent_dir / f"{ex}.json").exists()})
             key = "result" if kind == "tool_output" else "user" if origin == "user" else "reply"
@@ -274,32 +291,189 @@ class Engine:
         if not snaps:
             raise UserError("There is nothing to undo.")
         self._restore(self.snap_dir / snaps[-1]["id"])
+        self.autosave(snaps[-1]["project"])
         return snaps[-1]
 
     def clear_project(self, project: str) -> None:
         self._known(project)
         self._no_decision_waiting()
         self.snapshot("Clear project", project)
+        files = baseline.loaded(self.store, project)
         con = sqlite3.connect(self.db)
         try:
             with con:
-                both = (project, project + FILES_SUFFIX)
-                ids = [r[0] for r in con.execute("select record_id from context_records where task_id in (?,?)", both)]
-                exs = [r[0] for r in con.execute("select distinct exchange_id from context_records where task_id in (?,?) and "
-                                                 "exchange_id not in (select exchange_id from context_records where task_id not in (?,?))", both + both)]
-                for i in ids:
-                    con.execute("delete from record_relationships where from_record_id=? or to_record_id=?", (i, i))
-                    con.execute("delete from context_transformations where source_record_id=?", (i,))
-                for t in TABLES_BY_EXCHANGE:
-                    con.executemany(f"delete from {t} where exchange_id=?", [(e,) for e in exs])
-                con.execute("delete from structured_summaries where task_id in (?,?)", both)
-                con.execute("delete from context_records where task_id in (?,?)", both)
+                self._forget(con, project)
         finally:
             con.close()
         if self._has_code(project) and not live_coding.shares_folder_with(self.db, project):
             shutil.rmtree(self.workspaces / live_coding.safe_task_dir(project))
         self.projects_file.write_text(json.dumps(sorted(set(self._empty_projects()) | {project})))
         self._open()
+        if files:                                          # it starts again as it once did
+            baseline.load(self.store, project, files)
+
+    @staticmethod
+    def _both(con: sqlite3.Connection, project: str) -> tuple[tuple[str, str], list[str], list[str]]:
+        """The two names a project has in the memory, its records, and the exchanges that are only its own."""
+        both = (project, project + FILES_SUFFIX)
+        return (both, [r[0] for r in con.execute("select record_id from context_records where task_id in (?,?)", both)],
+                [r[0] for r in con.execute("select distinct exchange_id from context_records where task_id in (?,?) and "
+                                           "exchange_id not in (select exchange_id from context_records where task_id not in (?,?))", both + both)])
+
+    def _forget(self, con: sqlite3.Connection, project: str) -> None:
+        both, ids, exs = self._both(con, project)
+        for i in ids:
+            con.execute("delete from record_relationships where from_record_id=? or to_record_id=?", (i, i))
+            con.execute("delete from context_transformations where source_record_id=?", (i,))
+        for t in TABLES_BY_EXCHANGE:
+            con.executemany(f"delete from {t} where exchange_id=?", [(e,) for e in exs])
+        con.execute("delete from structured_summaries where task_id in (?,?)", both)
+        con.execute("delete from context_records where task_id in (?,?)", both)
+
+    # -- save files ----------------------------------------------------------
+    # One file per project, "autosave", is written again after every step. The others are made by the Save button and never change.
+    # A file holds the project's part of the memory and its code, so it can be opened again on its own.
+    def _save_folder(self, project: str) -> Path:
+        return self.saves_dir / urllib.parse.quote(project, safe=" ").replace(".", "%2E")
+
+    def _save_path(self, project: str, name: Any) -> Path:
+        self._known(project)
+        if not isinstance(name, str) or not FILENAME_RE.match(name) or name.endswith((" ", ".")):
+            raise UserError("Use letters, numbers, spaces, dots, - and _ for the name, up to 100 characters.")
+        return self._save_folder(project) / (name + SAVE_ENDING)
+
+    def _write_save(self, project: str, path: Path) -> None:
+        con = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
+        con.row_factory = sqlite3.Row
+        try:
+            both, ids, exs = self._both(con, project)
+            rows = lambda sql, args: [dict(r) for r in con.execute(sql, args)]  # noqa: E731
+            tables = {"context_records": rows("select * from context_records where task_id in (?,?) order by rowid", both),
+                      "structured_summaries": rows("select * from structured_summaries where task_id in (?,?) order by rowid", both)}
+            for t, key, keys in [("record_relationships", "from_record_id", ids), ("context_transformations", "source_record_id", ids)] + [
+                    (t, "exchange_id", exs) for t in TABLES_BY_EXCHANGE]:
+                tables[t] = [r for k in keys for r in rows(f"select * from {t} where {key}=? order by rowid", (k,))]
+        finally:
+            con.close()
+        messages = sum(r["origin"] == "user" and r["task_id"] == project for r in tables["context_records"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("save.json", json.dumps({"version": 1, "project": project, "at": now(), "messages": messages}))
+            z.writestr("memory.json", json.dumps(tables, ensure_ascii=False))
+            code = self.workspaces / (self._folder_name(project) or "?")
+            for p in sorted(code.rglob("*")) if code.is_dir() else []:
+                part = p.relative_to(code)
+                if p.is_file() and not p.is_symlink() and not NOT_SAVED & set(part.parts):
+                    z.write(p, "code/" + part.as_posix())
+        os.replace(tmp, path)                              # the old file stays whole until the new one is
+
+    @staticmethod
+    def _folder_name(project: str) -> str | None:
+        try:
+            return live_coding.safe_task_dir(project)
+        except ValueError:
+            return None
+
+    def autosave(self, project: str) -> None:
+        """Writes the project's one automatic file again. It never stops the step it follows; the page says when it didn't work."""
+        try:
+            if self._query("select 1 from context_records where task_id=? and origin='user' limit 1", (project,)):
+                self._write_save(project, self._save_folder(project) / (AUTOSAVE + SAVE_ENDING))
+            self.save_problem = ""
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.save_problem = f"The automatic save file could not be written: {exc}"
+
+    def save(self, project: str, name: Any = None) -> dict[str, Any]:
+        """A new save file. It never replaces one that exists."""
+        self._known(project)
+        self._no_decision_waiting()
+        name = name.strip() if isinstance(name, str) and name.strip() else time.strftime("%Y-%m-%d %H.%M")
+        if name.lower() == AUTOSAVE:
+            raise UserError("The gate uses that name for its own file. Pick another one.")
+        path, n = self._save_path(project, name), 1
+        while path.exists():
+            n += 1
+            path = self._save_path(project, f"{name} - {n}")
+        try:
+            self._write_save(project, path)
+        except OSError as exc:
+            raise UserError(f"The file could not be saved: {exc}") from None
+        return {"name": path.name[:-len(SAVE_ENDING)]}
+
+    @staticmethod
+    def _read_save(path: Path) -> dict[str, Any]:
+        try:
+            with zipfile.ZipFile(path) as z:
+                return json.loads(z.read("save.json"))
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            return {"at": "", "messages": None}            # listed, so it can be removed, but it can't be opened
+
+    def saves(self, project: str) -> dict[str, Any]:
+        self._known(project)
+        d = self._save_folder(project)
+        found = []
+        for p in d.glob("*" + SAVE_ENDING) if d.is_dir() else []:
+            info = self._read_save(p)
+            name = p.name[:-len(SAVE_ENDING)]
+            found.append({"name": name, "auto": name == AUTOSAVE, "at": info.get("at", ""), "messages": info.get("messages"), "bytes": p.stat().st_size})
+        return {"folder": str(d.resolve()), "saves": sorted(found, key=lambda s: (s["auto"], s["at"]), reverse=True), "problem": self.save_problem}
+
+    def load_save(self, project: str, name: Any) -> None:
+        """Puts a project back as it was in a save file. Undo takes it back."""
+        path = self._save_path(project, name)
+        self._no_decision_waiting()
+        if not path.exists():
+            raise UserError("That save file does not exist.")
+        both = (project, project + FILES_SUFFIX)
+        try:
+            with zipfile.ZipFile(path) as z:
+                info, tables = json.loads(z.read("save.json")), json.loads(z.read("memory.json"))
+                code = [n for n in z.namelist() if n.startswith("code/") and not n.endswith("/")]
+                if info["version"] != 1 or info["project"] != project or any(r["task_id"] not in both for t in ("context_records", "structured_summaries") for r in tables[t]):
+                    raise ValueError("another project's file")
+                if any({"", ".."} & set(n.split("/")) or "\\" in n or ":" in n for n in code):     # "" also stops a path that starts at the root
+                    raise ValueError("a file outside the project")
+                texts = {n[5:]: z.read(n) for n in code}
+        except (OSError, KeyError, ValueError, TypeError, zipfile.BadZipFile) as exc:
+            raise UserError(f"That save file can't be opened ({exc}). Nothing was changed.") from None
+        snap = self.snapshot(f"Open save file: {name}", project)
+        try:
+            con = sqlite3.connect(self.db)
+            try:
+                with con:
+                    self._forget(con, project)
+                    for t in ("context_records", "record_relationships", "context_transformations", "structured_summaries", *TABLES_BY_EXCHANGE):
+                        have = {r[1] for r in con.execute(f"pragma table_info({t})")}
+                        for row in tables.get(t, []):
+                            cols = [c for c in row if c in have]
+                            con.execute(f"insert into {t} ({','.join(cols)}) values ({','.join('?' * len(cols))})", [row[c] for c in cols])
+            finally:
+                con.close()
+            folder = self._folder_name(project)
+            if folder and (self.workspaces / folder).exists():
+                shutil.rmtree(self.workspaces / folder)
+            if folder and texts:
+                for part, data in texts.items():
+                    p = self.workspaces / folder / part
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(data)
+                for d in ("Core", "Tests"):
+                    (self.workspaces / folder / d).mkdir(exist_ok=True)
+                if (live_coding.KIT / "packages").is_dir() and (self.workspaces / folder / "NuGet.config").exists():      # C#, when they came with the gate
+                    shutil.copytree(live_coding.KIT / "packages", self.workspaces / folder / "packages", dirs_exist_ok=True)
+            self.projects_file.write_text(json.dumps(sorted(set(self._empty_projects()) | {project})))
+            self._open()
+        except BaseException:
+            self._restore(snap)
+            raise
+
+    def remove_save(self, project: str, name: Any) -> None:
+        path = self._save_path(project, name)
+        if not path.exists():
+            raise UserError("That save file does not exist.")
+        self.saves_trash.mkdir(exist_ok=True)
+        shutil.move(str(path), str(self.saves_trash / f"{time.time_ns()}_{path.name}"))
 
     # -- messages ----------------------------------------------------------
     def _no_decision_waiting(self) -> None:
@@ -318,7 +492,9 @@ class Engine:
             raise UserError(f'The code of "{other}" is kept in the folder this project would use. Use another project for code.')
         snap = self.snapshot(("Coding message: " if coding else "Message: ") + " ".join(text.split())[:80], project)
         try:
-            return self._coding(project, text) if coding else self._chat(project, text)
+            out = self._coding(project, text) if coding else self._chat(project, text)
+            self.autosave(project)
+            return out
         except api.ApiError as exc:
             self._restore(snap)
             raise UserError(f"{str(exc).rstrip(' .')}. Your message was taken back.") from None
@@ -384,6 +560,7 @@ class Engine:
         except live_coding.FilesChanged as exc:              # still waiting, now against the file as it is
             self.staged = held
             raise UserError(str(exc)) from None
+        self.autosave(held["project"])
         return {"decision": e["decision"], "project": held["project"]}
 
     # -- what was sent -----------------------------------------------------
@@ -415,7 +592,7 @@ class Engine:
         for p in parts:
             p["tokens"] = round(total * len(p["content"]) / chars)
             used[p["kind"]] = used.get(p["kind"], 0) + p["tokens"]
-        older = self._query("select count(*) from context_records where task_id=? and exchange_id<>?", (project, exchange))[0][0]
+        older = self._query("select count(*) from context_records where task_id=? and exchange_id<>? and coalesce(source,'') not like 'baseline:%'", (project, exchange))[0][0]
         ns = lambda k: round((tel.get(k) or 0) / 1e9, 1)  # noqa: E731
         ai = self.ai()
         outside = ai["use"] == "api"

@@ -1,0 +1,146 @@
+# Context file: Python
+# One fact per paragraph, one or two sentences. Lines starting with # are notes for people and are not loaded.
+# Check it after every edit: python3 baseline.py check baseline/python.txt
+# priority: 0.44
+
+# --- Numbers and math ---
+
+Dividing with / gives a float in Python, so 7 / 2 is 3.5 and 6 / 2 is 3.0. Floor division 7 // 2 gives 3, and -7 // 2 gives -4.
+
+round() sends halves to the nearest even number, so round(2.5) is 2. For money or rounding half up, use decimal.Decimal with quantize and ROUND_HALF_UP.
+
+Floating point math has tiny errors, so 0.1 + 0.2 == 0.3 is False. Compare with math.isclose(a, b), or use decimal for money.
+
+Python integers grow as large as needed, so overflow is absent. 2 ** 100 is exact, and ** is the power operator; ^ means bitwise XOR.
+
+The % operator (modulo, remainder) takes the sign of the right number, so -1 % 5 is 4. That makes wrapping an index around easy: i % len(items).
+
+random.randint(1, 6) includes both ends, while random.randrange(1, 6) leaves out the upper one. random.seed(n) repeats the same sequence.
+
+# --- Text ---
+
+f-strings put values into text: f"{name}: {score:.2f}" shows two decimals, f"{n:,}" adds thousands separators, f"{x=}" prints name and value.
+
+Strings are immutable: strip, upper and replace hand back a new string and leave the original as it was.
+
+Joining many pieces of text is fast with "".join(parts). Adding strings with += in a long loop gets slow.
+
+", ".join(names) turns a list of strings into one line; numbers need str() first: ", ".join(str(n) for n in numbers). line.split(",") cuts text into a list.
+
+int(text) and float(text) raise ValueError when the input is something else than a number. Wrap them in try and except ValueError to check what a user typed.
+
+input() returns text, a str, even when the user types digits. Convert it with int(input()) before doing math or comparing.
+
+To compare text while ignoring upper and lower case, use a.casefold() == b.casefold().
+
+Slices: s[0:3] is the first three characters, s[-1] the last one, s[::-1] the text reversed. The end index is left out, and a slice past the end is fine.
+
+# --- Lists, dicts, sets ---
+
+Removing items from a list while looping over it skips elements. Build a new list instead: items = [x for x in items if keep(x)], or loop over a copy, items[:].
+
+Changing the size of a dict while looping over it raises RuntimeError: dictionary changed size during iteration. Loop over list(d) instead.
+
+Reading a missing key with d[key] raises KeyError. d.get(key, default) gives a fallback, and key in d tests whether it is there.
+
+collections.defaultdict(list) creates a missing value by itself, handy for grouping. collections.Counter(words) counts things, with most_common(3) for the top three.
+
+b = a makes both names share one list. Copy it with a.copy(), a[:] or list(a); copy.deepcopy(a) also copies the lists inside.
+
+[[0] * 3] * 2 repeats the same inner list, so changing one row changes every row. Write [[0] * 3 for _ in range(2)] for a grid.
+
+list.sort() sorts in place and returns None; sorted(items) returns a new list. Use key=lambda p: p.score and reverse=True for highest first.
+
+A set stores each value once and tests membership quickly: len(set(items)) < len(items) means there are duplicates. Sets have an undefined order.
+
+dict.fromkeys(items) removes duplicates and keeps the order: list(dict.fromkeys(items)). A dict remembers insertion order since Python 3.7.
+
+enumerate(items, start=1) gives a counter next to each item, and zip(a, b) walks two lists side by side, stopping at the shorter one.
+
+An index past the end raises IndexError. items[-1] is the last element, and items[-1:] gives an empty list when items is empty.
+
+list.pop(0) and insert(0, x) move every element and get slow on long lists. collections.deque has fast popleft and appendleft for a queue.
+
+Merge two dicts with a | b from Python 3.9, or {**a, **b}; the right side wins for keys in both.
+
+A one-element tuple needs a comma: (5,) is a tuple and (5) is just the number 5. Tuples are immutable and work as dict keys; lists raise TypeError: unhashable type.
+
+# --- Functions ---
+
+A default argument such as items=[] is created once and shared by every call, so it keeps old values. Use items=None and create the list inside.
+
+Functions made in a loop all see the last value of the loop variable. Bind it as a default: lambda i=i: print(i).
+
+Assigning to a name inside a function makes it local, which causes UnboundLocalError when it is read first. Declare global or nonlocal, or pass it in and return it.
+
+*args collects extra positional arguments as a tuple and **kwargs extra named ones as a dict. A bare * in the parameter list makes the rest keyword arguments.
+
+A function can return several values as a tuple: return low, high, then low, high = find(). A function that ends by itself returns None.
+
+A generator with yield produces values one at a time and can be looped over once. Use list(gen) to keep the values, or call the function again.
+
+Type hints such as def f(x: int) -> str are notes for tools and people; Python itself ignores them when running. mypy or pyright checks them.
+
+A decorator wraps a function: @functools.lru_cache remembers results, and functools.wraps keeps the name and docstring of the wrapped function.
+
+# --- Classes ---
+
+@dataclass from dataclasses writes __init__, __repr__ and __eq__ from typed fields. Mutable defaults need field(default_factory=list).
+
+A list assigned in the class body is shared by every object. Create it in __init__ with self.items = [] so each object has its own.
+
+== compares values through __eq__, while is compares identity, the same object. Use is for None: if x is None.
+
+A class that defines __eq__ loses its hash, so its objects raise TypeError in a set or as dict keys. Add __hash__, or use @dataclass(frozen=True).
+
+@property turns a method into an attribute that is read as obj.total. Add @total.setter to allow assignment.
+
+print(obj) shows something like <Cart object at 0x...> until the class has __str__ or __repr__. __repr__ is used inside lists and in the debugger.
+
+super().__init__(...) runs the parent's setup in a subclass. If it is left out, the attributes set by the parent are missing.
+
+Enum, from the enum module, names fixed choices: class Color(Enum): RED = 1. Color.RED.name is the text, Color(1) looks one up by value.
+
+# --- Errors and files ---
+
+Catch specific errors: except ValueError as e. A bare except also swallows KeyboardInterrupt; raise by itself passes the same error on.
+
+with open(path, encoding="utf-8") as f: closes the file even after an error. Naming the encoding avoids broken characters on Windows.
+
+Mode "w" empties an existing file at once, "a" adds to the end, "x" refuses to overwrite. Text needs newline characters added by hand in f.write.
+
+pathlib.Path builds paths that work on Windows and Linux: Path("data") / "save.json". It has exists(), read_text(), write_text() and mkdir(parents=True, exist_ok=True).
+
+json.dump(data, f, indent=2) saves to a file and json.load(f) reads it back; dumps and loads work with strings. Dict keys become strings and tuples become lists.
+
+The csv module reads and writes tables: csv.DictReader(f) gives a dict per row. Open the file with newline="" to avoid blank lines on Windows.
+
+# --- Modules and running ---
+
+if __name__ == "__main__": holds the code that runs when the file is started directly, and is skipped when another file imports it.
+
+A file named like a standard module, for example random or json, hides that module and causes AttributeError or ImportError. Rename the file.
+
+ImportError: cannot import name, sometimes with partially initialized module, often means a circular import: two files import each other. Move the shared part to a third file or import inside the function.
+
+ModuleNotFoundError means the package is missing from the Python that runs the file. python -m pip install name installs it for that same Python; python -m venv .venv makes a separate one.
+
+IndentationError and TabError come from mixed or uneven indentation. Use four spaces per level everywhere.
+
+TypeError: 'NoneType' object is something a call returned as None, often list.sort(), list.append() or a function that lacks a return.
+
+# --- Time and several things at once ---
+
+datetime.now() gives local time; datetime.now(timezone.utc) gives UTC. Subtracting two datetimes gives a timedelta, with total_seconds().
+
+time.perf_counter() measures elapsed time precisely, and time.sleep(0.5) pauses for half a second.
+
+Calling an async function gives a coroutine that runs once it is awaited. Start the first one with asyncio.run(main()), and run several together with asyncio.gather.
+
+Threads help when waiting for files or the network. For heavy calculation use multiprocessing or ProcessPoolExecutor, because the GIL runs one thread of Python code at a time.
+
+subprocess.run(["git", "status"], capture_output=True, text=True) starts a program; the result has returncode, stdout and stderr.
+
+# --- Tests ---
+
+unittest finds methods that start with test in classes based on unittest.TestCase. assertEqual(a, b) compares, and with self.assertRaises(ValueError): expects an error.

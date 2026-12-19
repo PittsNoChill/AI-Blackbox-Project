@@ -1,0 +1,67 @@
+# Baseline file: Research, math
+# One fact per paragraph. Lines starting with # are notes for people and are not loaded.
+# priority: 0.44
+
+# --- Algebra and numbers ---
+
+The quadratic formula solves a*x^2 + b*x + c = 0: x = (-b ± sqrt(b^2 - 4ac)) / (2a). A negative b^2 - 4ac, the discriminant, gives complex roots.
+
+Exponents add when powers of one base are multiplied: a^m * a^n = a^(m+n). Also (a^m)^n = a^(m*n), and a^(-n) = 1 / a^n.
+
+A logarithm undoes a power: log_b(x) = y means b^y = x. Logs turn products into sums: log(xy) = log(x) + log(y).
+
+To change the base of a logarithm, divide: log_b(x) = ln(x) / ln(b).
+
+The complex unit i satisfies i^2 = -1. Euler's formula links it to rotation: e^(i*t) = cos(t) + i*sin(t).
+
+An arithmetic series of n terms sums to n * (first + last) / 2. A geometric series with ratio |r| < 1 sums to a / (1 - r) over infinitely many terms.
+
+The number of ways to choose k items from n, ignoring order, is n! / (k! * (n-k)!). When order matters it is n! / (n-k)!.
+
+A prime has exactly two divisors, 1 and itself. Every whole number above 1 factors into primes in one way, up to order.
+
+# --- Calculus ---
+
+A derivative is the rate of change of a function, the slope of its tangent line. The derivative of x^n is n * x^(n-1).
+
+The derivative of e^x is e^x, of ln(x) is 1/x, of sin(x) is cos(x), and of cos(x) is -sin(x).
+
+Chain formula for composite functions: the derivative of f(g(x)) is f'(g(x)) * g'(x).
+
+Product formula: (f*g)' = f'*g + f*g'. Quotient formula: (f/g)' = (f'*g - f*g') / g^2.
+
+An integral adds up a quantity, the area under a curve. The fundamental theorem of calculus says it equals F(b) - F(a), where F' = f.
+
+Integration by parts: the integral of u dv equals u*v minus the integral of v du.
+
+At a smooth interior maximum or minimum the first derivative is zero. A positive second derivative there signals a minimum, a negative one a maximum.
+
+A Taylor series approximates a function near a point by its derivatives: f(a) + f'(a)(x-a) + f''(a)(x-a)^2/2! + ...
+
+A partial derivative varies one input and holds the others fixed. The gradient collects them and points in the direction of steepest increase.
+
+A differential equation relates a function to its derivatives. The solution of y' = k*y is y = C * e^(k*t), exponential growth or decay.
+
+# --- Linear algebra and geometry ---
+
+The dot product a·b = |a||b|cos(angle) is zero for perpendicular vectors. The cross product gives a vector perpendicular to both.
+
+Matrix multiplication is row times column, and order matters: AB usually differs from BA. An m by n matrix times an n by p matrix is m by p.
+
+A square matrix is invertible exactly when its determinant is nonzero. The determinant's absolute value is the factor by which it scales area or volume; a negative sign means a flip.
+
+An eigenvector v of a matrix A is a nonzero vector that stays on its own line: A*v = lambda*v. The number lambda is the eigenvalue, and a negative one flips the direction.
+
+Pythagorean theorem: in a right triangle, a^2 + b^2 = c^2, with c the hypotenuse. Distance between two points follows from it.
+
+In a right triangle, sine is opposite over hypotenuse, cosine adjacent over hypotenuse, tangent opposite over adjacent. A full turn is 2*pi radians or 360 degrees.
+
+A circle of radius r has area pi*r^2 and circumference 2*pi*r. A sphere has volume (4/3)*pi*r^3 and surface 4*pi*r^2.
+
+# --- Proof and logic ---
+
+"If P then Q" is equivalent to its contrapositive, "if Q is false then P is false". The converse, "if Q then P", is a separate claim.
+
+Proof by induction shows a statement for n = 1, then shows that truth for n implies truth for n + 1.
+
+Proof by contradiction assumes the opposite and derives something impossible. One counterexample is enough to disprove a general statement.

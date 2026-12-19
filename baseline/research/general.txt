@@ -1,0 +1,60 @@
+# Baseline file: Research, general
+# Other names for the words used in papers of any field. Subjects have their own files in this folder.
+# Lines starting with # are notes for people and are not loaded.
+# priority: 0.35
+
+# --- Studies and papers ---
+
+Study: investigation, research project, the paper reporting it. Distinct: experiment or trial, where researchers assign the treatment, as opposed to an observational study.
+
+Participants: subjects, patients, respondents, sample, cohort.
+
+Sample size: n, number of people studied, how many took part.
+
+Control group: comparison group, control arm. It may receive a placebo, usual care, another treatment or nothing at all.
+
+Hypothesis: prediction, proposed explanation, what we expected.
+
+Method: procedure, protocol, approach, study design.
+
+Result: finding, what we found. Distinct in trials: outcome or endpoint, the thing measured, such as survival at one year.
+
+Causation: cause and effect, what led to it, driver.
+
+Bias: systematic error, a consistent push of results in one direction. Confounding and selection bias are kinds of it; skew describes the shape of a distribution.
+
+Limitation: weakness, caveat, shortcoming.
+
+Peer review: referee report, reviewer comments, refereeing.
+
+Citation: reference, source, bibliography entry.
+
+Literature review: survey of earlier work, prior research, background.
+
+Grant: funding, award, research money, sponsor support.
+
+Replicate: repeat the study with new data, confirm independently. Distinct in many fields: reproduce, which means getting the same result from the original data and code.
+
+Dataset: data, records, corpus, observations.
+
+Adverse event: any unwanted medical occurrence during a study, whatever its cause. Distinct: side effect or adverse reaction, which the treatment is thought to cause.
+
+Abstract: short summary at the top of a paper.
+
+Journal: publication, periodical, where an article appeared.
+
+Preprint: early version of a paper, posted before referees see it, arXiv.
+
+Corresponding author: contact person for a paper, who to write to.
+
+Variable: factor, quantity measured. Kinds: predictor (explains), outcome (is explained), covariate (an extra variable adjusted for).
+
+Blinded: masked, unaware of who is in which group. Single-blind usually means participants are unaware; double-blind means participants and researchers are.
+
+Randomized: assigned by chance, random allocation, RCT.
+
+Meta-analysis: statistical pooling of results from several studies. Distinct: systematic review, a structured search and appraisal of the studies, which may include a meta-analysis.
+
+Baseline: starting value, reading before treatment, reference level.
+
+Significant: in papers, a result that would be unlikely if there were zero real effect (often p < 0.05); in daily speech, important or large.

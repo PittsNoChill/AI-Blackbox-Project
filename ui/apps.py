@@ -186,6 +186,7 @@ class Gateway:
             raise
         a["what"], a["kept"] = "Kept", True
         self._save_chats()
+        self.e.autosave(chat["project"])
         return self.state()
 
     def note(self, app: str, text: str, what: str, project: str | None = None, kept: bool = False, chat: str | None = None) -> None:
@@ -327,6 +328,8 @@ class Gateway:
                 self.note(call.app, new, "Memory used, kept if the chat goes on", project, False, self.chats[-1]["id"])
             self.chats = self.chats[-KEEP_CHATS:]
             self._save_chats()
+            if store_it:
+                e.autosave(project)
         except BaseException as exc:
             if snap is not None:
                 e._restore(snap)

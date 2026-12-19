@@ -42,7 +42,8 @@ Each profile wraps the one below it, so the program needs the files named "exper
 | `stage6_6_*`, `stage7_*` | Gate versions. Each wraps the one before it, so all of them are needed |
 | `coding_workload/` | The empty C# project that coding mode starts from |
 | `results/` | The public test, one line per question |
-| `ui/` | The page in the browser: chat, coding, undo, and what was sent. Also lets your own AI apps use the gate |
+| `baseline.py`, `baseline/` | [Context files](baseline/README.md): general facts a new project can start with |
+| `ui/` | The page in the browser: chat, coding, undo, save files, and what was sent. Also lets your own AI apps use the gate |
 | `test_kit/` | Talk to the model, then compare what each memory kept |
 | `public_tests/` | The tests that anyone can repeat |
 | `windows/` | The source files of ContextGate.exe, and the script that builds it |

@@ -15,7 +15,7 @@ git -C $Repo archive --format=zip -o "$b\repo.zip" HEAD
 if ($LASTEXITCODE) { throw 'Git could not read the repository. Clone it with Git; a downloaded zip is not enough.' }
 Expand-Archive "$b\repo.zip" "$b\repo"
 Copy-Item "$b\repo\*.py", "$b\repo\LICENSE.md" $gate -Exclude '*_test.py', 'main.py'
-Copy-Item "$b\repo\ui" $gate -Recurse; Copy-Item "$b\repo\coding_workload" $gate -Recurse
+Copy-Item "$b\repo\ui" $gate -Recurse; Copy-Item "$b\repo\coding_workload" $gate -Recurse; Copy-Item "$b\repo\baseline" $gate -Recurse
 Remove-Item "$gate\ui\start.sh", "$gate\ui\stop.sh"
 Copy-Item "$here\start_exe.py" $gate
 

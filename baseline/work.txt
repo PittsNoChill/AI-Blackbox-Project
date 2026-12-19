@@ -1,0 +1,192 @@
+# Baseline file: Work
+# Other names for the words used in email, contracts and business reports.
+# One group per paragraph: the common word, a colon, then other words people use for it.
+# Lines starting with # are notes for people and are not loaded.
+# Check it after every edit: python3 baseline.py check baseline/work.txt
+# priority: 0.35
+
+# --- Email and meetings ---
+
+Deadline: due date, cutoff, EOD, COB, close of business, final day.
+
+Schedule: timetable, calendar, agenda, itinerary.
+
+Meeting: call, appointment, sync, conference, session.
+
+Reschedule: move, postpone, push back, defer. Distinct: adjourn, which ends or suspends a meeting or hearing already under way.
+
+Attachment: enclosed file, enclosure, attached document.
+
+Reply: response, answer, respond, get back to.
+
+Follow up: check in, chase, circle back, nudge, reminder.
+
+Request: ask, inquiry, enquiry, query.
+
+Approve: sign off, authorize, green-light, clear.
+
+Reject: decline, turn down, refuse, deny.
+
+Action item: task, to-do, next step, assignment, deliverable.
+
+Minutes: meeting notes, record of the meeting, write-up.
+
+Sender: from, author, writer. Recipient: addressee, to, cc, copied.
+
+Urgent: ASAP, high priority, time-sensitive, pressing.
+
+Draft: rough version, working copy, first pass.
+
+Unavailable: out of office, OOO, on leave, away, vacation.
+
+# --- Contracts and law ---
+
+Contract: agreement, binding agreement. Distinct kinds: deed (a formal signed instrument, often for property), MSA (master terms for later orders), engagement letter (terms for hiring a professional).
+
+Clause: provision, article, section, paragraph, term.
+
+Party: side, counterparty (the other side). Distinct: signatory, the person who signs, often on behalf of a company that is the party.
+
+Plaintiff: claimant, complainant, petitioner, the one suing.
+
+Defendant: the one being sued, or the accused in a criminal case. Distinct: respondent, who answers a petition or an appeal and may be the original plaintiff.
+
+Lawsuit: litigation, legal action, case, proceeding, suit.
+
+Lawyer: attorney (US), counsel, legal adviser. In the UK, a solicitor advises clients and prepares cases, while a barrister argues them in court.
+
+Judge: magistrate, justice, the bench, the court. Distinct: arbitrator, a private neutral whom the parties choose.
+
+Ruling: court order, what the judge ordered. Distinct: verdict (the answer of the jury), finding (a fact established), holding (the legal point settled), judgment (the final outcome of a case).
+
+Settlement: compromise, payout to end a case, resolution.
+
+Damages: compensation, monetary award, amount owed for harm.
+
+Liability: legal responsibility, legal exposure. It can exist where nobody is at fault (strict liability); in accounting, a liability is an amount owed.
+
+Indemnify: hold harmless, cover losses, reimburse for claims.
+
+Breach: violation, failure to perform, breaking the contract. Distinct: default (often a defined event, such as a missed payment) and infringement (of patents, trademarks or copyright).
+
+Terminate: end, cancel, exit, bring to a close. Distinct: rescind, which undoes a contract from the start; a notice period is the warning time before termination.
+
+Renewal: another term, rollover. Distinct in some contracts: extension, which lengthens the existing term, while a renewal starts a new one.
+
+Confidentiality: secrecy, non-disclosure; an NDA is the contract that requires it. Distinct: privacy, a person's rights over their own personal information.
+
+Governing law: choice of law, applicable law, which state's or country's law applies. Distinct: jurisdiction and venue, which court can hear the case and where.
+
+Testimony: witness account, evidence given under oath. Forms: deposition (oral, before trial), affidavit (a sworn written statement).
+
+Evidence: proof, exhibits, testimony. Distinct: discovery documents, which the sides exchange before trial and which become evidence once a court admits them.
+
+Appeal: challenge to a ruling, review by a higher court.
+
+Force majeure: unforeseeable event beyond a party's control that excuses performance, disaster clause. Act of God, a natural disaster, is one narrower kind.
+
+Assign: transfer rights under a contract, hand over rights. Distinct: novate, which replaces a party and moves its obligations too, with the consent of all parties.
+
+Amendment: modification, variation, change to the agreement. Distinct: addendum or rider, an attachment that adds terms.
+
+Effective date: start date, commencement, in force from.
+
+Lease: tenancy, rental agreement. Landlord: lessor. Tenant: lessee, renter.
+
+Intellectual property: IP, IP rights, intangible rights. Its kinds are distinct: patent (inventions), trademark (brands), copyright (creative works), trade secret (confidential know-how).
+
+Statute: act, legislation, law passed by a legislature. Distinct: regulation, which an agency issues under a statute.
+
+# --- Business and finance ---
+
+Revenue: sales, turnover (UK), top line. Distinct: income, which in accounts often means net income, the profit left after costs.
+
+Profit: earnings, net income, bottom line. Gross and operating profit are measured before some costs; margin is profit as a percentage of revenue.
+
+EBITDA: earnings before interest, taxes, depreciation and amortization. Distinct: operating income, which is after depreciation and amortization.
+
+Expense: cost, spending, OPEX. Distinct: overhead (indirect costs such as rent) and capital outlay (CAPEX, expensed over years as depreciation).
+
+Capital expenditure: CAPEX, investment in equipment, long-term purchase.
+
+Budget: spending cap, allocation, funds set aside.
+
+Forecast: projection, outlook, estimate, guidance.
+
+Quarter: Q1, Q2, Q3, Q4, three-month period. Fiscal year: FY, financial year.
+
+Growth: increase, rise, uptick, expansion. Year over year (YoY) compares a figure with the same period a year earlier, and can show a rise or a fall.
+
+Decline: decrease, drop, fall, downturn, contraction.
+
+Merger: combination of two companies into one, M&A deal. Distinct: acquisition, takeover or buyout, where one company or investor buys control of another.
+
+Layoffs: redundancies, job cuts, headcount reduction, downsizing.
+
+Headcount: number of employees, staff size, workforce.
+
+CEO: chief executive, managing director, head of the company.
+
+CFO: finance chief, head of finance.
+
+Board: directors, trustees. Shareholder: stockholder, investor, owner.
+
+Customer: client, account, buyer. Churn: customers lost, attrition, cancellations.
+
+Supplier: vendor, contractor, provider.
+
+Invoice: bill, statement of charges, amount due.
+
+Debt: loan, borrowing, money owed to lenders. Distinct: liabilities (everything owed), leverage (debt relative to equity or earnings), credit facility (a right to borrow, perhaps unused).
+
+Cash flow: money moving in and out over a period. Distinct: cash on hand (a balance), liquidity (ability to pay what falls due) and runway (time until cash runs out).
+
+Market share: portion of the market, slice, share of total sales. Distinct: penetration, the percentage of potential customers who have bought the product.
+
+Strategy: plan, roadmap, direction, priorities.
+
+Goal: target, objective, OKR. Distinct: KPI, the number used to track progress, and milestone, a checkpoint along the way.
+
+Stakeholder: interested party, sponsor, partner.
+
+Risk: downside, concern, exposure, chance of loss. In security work a threat is what could cause harm, and a vulnerability is the weakness it exploits.
+
+Salary: base pay, fixed annual pay. Distinct: wages (usually hourly pay) and compensation or remuneration (the full package, with bonus, equity and benefits).
+
+Hire: recruit, bring on, appoint, onboard.
+
+Resign: quit, step down, leave, depart.
+
+# --- Reading and writing ---
+
+Summary: abstract, synopsis, executive summary, gist, overview, TL;DR.
+
+Conclusion: takeaway, bottom line of the argument, closing point.
+
+Definition: meaning, what a term stands for.
+
+Example: instance, illustration, case in point, e.g.
+
+Ambiguous: unclear, vague, open to interpretation.
+
+Claim: assertion, allegation, argument, contention.
+
+Exception: carve-out, exemption, exclusion.
+
+Requirement: obligation, duty, prerequisite, condition.
+
+Increase: raise, boost, go up. Amount: sum, quantity, figure, total.
+
+# --- Computers at work ---
+
+GPU: graphics card, video card, graphics processor.
+
+RAM: memory, memory sticks, working memory of a computer.
+
+Storage: hard drive, hard disk, SSD, disk space.
+
+Password: passcode, login, credentials, sign-in details.
+
+Software: app, application, program, tool.
+
+Bug: error, fault, glitch, defect.

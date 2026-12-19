@@ -1,0 +1,49 @@
+# Baseline file: Research, statistics
+# One fact per paragraph. Lines starting with # are notes for people and are not loaded.
+# priority: 0.44
+
+A p-value is the chance of data this extreme or more, assuming the null hypothesis is true. It differs from the probability that the hypothesis itself is true.
+
+A 95% confidence interval comes from a method that captures the true value in 95% of repeated studies. A narrow interval means a precise estimate.
+
+Effect size says how big a difference is, while significance says how surprising it is. A huge sample can make a tiny effect significant.
+
+Cohen's d is the difference between two means divided by the standard deviation. About 0.2 is called small, 0.5 medium and 0.8 large.
+
+The mean (average) is pulled by outliers. The median, the middle value, resists them, so it suits skewed data such as incomes.
+
+Standard deviation (SD) describes the spread of individual values. Standard error (SE) describes the uncertainty of the mean, and equals SD divided by the square root of n.
+
+Variance is the average squared distance from the mean, and standard deviation is its square root. Sample variance divides by n - 1.
+
+In a normal distribution, the bell curve, about 68% of values fall within one SD of the mean, 95% within two and 99.7% within three.
+
+Correlation (r) runs from -1 to 1 and measures how closely two variables follow a straight line. A third variable, a confounder, can create it when neither causes the other.
+
+A type I error is a false positive, finding an effect that is absent. A type II error is a false negative, missing a real one.
+
+Statistical power is the chance of detecting a real effect, often planned at 80%. It rises with sample size and effect size.
+
+Testing many hypotheses raises the odds of a false positive. The Bonferroni correction divides the significance level by the number of tests.
+
+A t-test compares the means of two groups. ANOVA compares three or more, and a chi-squared test compares counts in categories.
+
+Linear regression fits y = a + b*x. The slope b is the change in y per unit of x, and R squared is the share of variance explained.
+
+Logistic regression predicts a two-way outcome, such as pass or fail. Its exponentiated coefficients are odds ratios.
+
+Relative risk divides the risk in one group by the risk in another. Going from 1% to 2% doubles relative risk but adds one percentage point of absolute risk.
+
+Odds are p / (1 - p), so a probability of 0.75 is odds of 3 to 1. An odds ratio of 1 means equal odds in both groups.
+
+Bayes' theorem updates a belief with evidence: P(A|B) = P(B|A) * P(A) / P(B).
+
+For a rare disease, most positive screening results can be false, even with an accurate test. This is the base rate effect.
+
+Sensitivity is the share of true cases a test catches. Specificity is the share of healthy people it clears.
+
+Random sampling makes a sample resemble its population. Random assignment makes the compared groups alike, which supports causal claims.
+
+Regression to the mean: extreme measurements tend to be followed by more ordinary ones, treated or untreated.
+
+The central limit theorem says averages of large samples are close to normally distributed, whatever the shape of the source data with finite variance.

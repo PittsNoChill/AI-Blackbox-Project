@@ -1,0 +1,63 @@
+# Baseline file: Research, biology
+# One fact per paragraph. Lines starting with # are notes for people and are not loaded.
+# priority: 0.44
+
+# --- Cells and molecules ---
+
+Prokaryotes, such as bacteria, lack a nucleus. Eukaryotes, such as plants, animals and fungi, keep their DNA inside one.
+
+DNA is copied into messenger RNA (transcription), and ribosomes read the mRNA to build protein (translation).
+
+DNA bases pair A with T and G with C. RNA uses U in place of T. Three bases, a codon, code for one amino acid.
+
+A gene is a stretch of DNA that codes for a product. An allele is one version of a gene, and the genome is the full set of DNA.
+
+Genotype is the genetic makeup. Phenotype is the visible trait, shaped by genes and environment together.
+
+Enzymes are proteins that speed up reactions by lowering the activation energy. Heat or extreme pH can unfold (denature) them.
+
+Mitochondria make most of the cell's ATP, its energy currency, through aerobic respiration.
+
+Photosynthesis uses light, water and carbon dioxide to make sugar and oxygen, in the chloroplasts of plants.
+
+Osmosis is the movement of water across a membrane toward the side with more solute. Active transport moves substances against their gradient, at a cost in ATP.
+
+Mitosis makes two identical cells for growth and repair. Meiosis makes four cells with half the chromosomes, the eggs and sperm.
+
+Humans have 46 chromosomes in 23 pairs. Mutations are changes in the DNA sequence, and many have little or zero effect.
+
+# --- Inheritance and evolution ---
+
+A dominant allele shows with one copy, a recessive one with two. Two carriers of a recessive allele have a 1 in 4 chance per child of an affected child.
+
+Natural selection: inherited variants that help survival and reproduction become more common over generations. Populations evolve, individuals stay as they are.
+
+Genetic drift is random change in allele frequency, strongest in small populations.
+
+Species names have two parts, genus and species, such as Homo sapiens or Escherichia coli (E. coli).
+
+# --- Body and disease ---
+
+Neurons carry electrical signals along axons and pass them on at synapses with chemicals called neurotransmitters.
+
+Insulin lowers blood sugar and glucagon raises it. In type 1 diabetes the immune system destroys the cells that make insulin.
+
+Homeostasis is keeping internal conditions steady, usually by negative feedback, as with body temperature.
+
+Innate immunity is fast and general. Adaptive immunity uses B cells, which make antibodies, and T cells, and it remembers past infections.
+
+An antigen is what the immune system recognizes. An antibody is the protein that binds to it. Vaccines show an antigen ahead of infection.
+
+Antibiotics act on bacteria and leave viruses unharmed. Antivirals target steps in virus copying.
+
+Viruses need a host cell to reproduce. Bacteria are living cells that can grow by themselves.
+
+# --- Ecology and lab work ---
+
+Energy moves up a food chain from producers to consumers, with roughly 10% passed on at each step.
+
+PCR copies a chosen stretch of DNA millions of times. Gel electrophoresis sorts fragments by size, with small ones moving farthest.
+
+CRISPR-Cas9 cuts DNA at a site chosen by a guide RNA, which lets researchers edit genes.
+
+In vitro means in a dish or tube, in vivo inside a living organism, and in silico by computer.
