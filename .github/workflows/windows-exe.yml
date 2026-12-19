@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-          $notes = "Download ContextGate.exe and double-click it. How to use it: see Getting started in the README.`n`n" +
+          $notes = "Download ContextGate.exe and double-click it. How to use it: see Getting started in the README.`n`n" + [IO.File]::ReadAllText("$pwd\windows\whats_new.md") + "`n" +
                    "Built and tested by GitHub from commit $env:GITHUB_SHA. [Log of the build]($run)`n`nSHA-256: ``$env:SHA``"
           [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", $notes)
           gh release create $env:GITHUB_REF_NAME windows\ContextGate.exe --verify-tag --title "Context Gate for Windows ($env:GITHUB_REF_NAME)" --notes-file "$env:RUNNER_TEMP\notes.md"
