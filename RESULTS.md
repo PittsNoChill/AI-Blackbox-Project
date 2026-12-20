@@ -616,7 +616,7 @@ The parts are "experts": the model has 256 of them in each of its 40 layers and 
 
 ## The Windows program
 
-`ContextGate.exe` 1.12 holds `stage7_v8`, the version before the current one, the page, the app connection and Python. Tested on 2026-12-18 on one Windows 11 computer. There is no baseline, because these tests only
+`ContextGate.exe` holds the gate (`stage7_v9` since version 1.13, `stage7_v8` before), the page, the app connection and Python. The table is from 2026-12-18, with `stage7_v8`, on one Windows 11 computer. There is no baseline, because these tests only
 show whether it works.
 
 | Test | Result |
@@ -627,7 +627,7 @@ show whether it works.
 | The page | 49 of 51 checks, the other two need Linux |
 
 - **The conversation** had facts, a correction, two rules, C# code that had to build, and a question asked the way an AI app would. The facts were made up for the test.
-- **Which file:** these tests ran on a first exe, built by hand. Today's download is built by GitHub from the same gate. It passed the 20 program checks on GitHub's computer and on ours; the conversation with
+- **Which file:** these tests ran on a first exe, built by hand. Since 1.0, GitHub builds the download. Each version passed the program checks on GitHub's computer and on ours; the conversation with
   Opus and the checks of the page and the app connection weren't repeated.
 - **Version 1.1** (2026-12-19) adds save files and context files. It passed the same program checks, also after downloading it from GitHub. We also updated from 1.0.1 on one computer, with a stand-in for the model:
   the project, its settings, conversation and memory were kept, opening a save file put a project back, and each of the 12 starting choices made a project.
@@ -635,6 +635,8 @@ show whether it works.
   Python files were checked, and facts were sent under their own heading. Again with a stand-in for the model. The other four new languages were checked from the source, not in the exe.
 - **Version 1.12** (2026-12-19) adds [Default and a size of your own](README.md#context-size) for the context size. The downloaded file passed the same program checks. Updating from 1.11 kept the size, project and messages,
   and going back to 1.11 worked too. Again with a stand-in for the model. The [test of these choices with Qwen](#the-qwen4-settings) ran from the source.
+- **Version 1.13** (2026-12-20) holds `stage7_v9`, the Rules window and the RAM limit. The downloaded file passed the program checks, now 25, which also confirm the version of the gate inside. Updating from 1.12 kept the conversation, project, size and save files,
+  and going back to 1.12 worked too. Again with a stand-in for the model.
 - **How Opus was reached:** it got the gate's prompts as files. The page's own connection to an outside AI wasn't used.
 - **Not tried yet:** a real model in Ollama, a real AI app, an outside AI with a key, and a second computer.
 

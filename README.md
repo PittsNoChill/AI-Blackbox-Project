@@ -153,7 +153,7 @@ C# files are built with .NET.
 
 ## Getting started
 
-**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (9.8 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode writes [six languages](#coding-languages): Python works right away, the others need their usual tools, such as the [.NET SDK](#net-support) for C#.
+**On Windows, the easy way:** download [ContextGate.exe](https://github.com/PittsNoChill/AI-Blackbox-Project/releases/latest/download/ContextGate.exe) (10.6 MB) and double-click it. Chat needs nothing installed, not even Python. Coding mode writes [six languages](#coding-languages): Python works right away, the others need their usual tools, such as the [.NET SDK](#net-support) for C#.
 
 - **The model:** it uses [Ollama](https://ollama.com) on the same computer and picks a model you have installed. Without Ollama it asks whether yours runs on another computer you reach with SSH.
   You can also skip that and use an outside AI with your own key.
@@ -178,13 +178,13 @@ python3 server.py            # then open http://127.0.0.1:8765
 
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
-**New on 2026-12-20,** in the source. ContextGate.exe 1.12 still has the version before, `stage7_v8`:
+**New on 2026-12-20,** in the source and in ContextGate.exe 1.13:
 
 - **A better choice of messages** (`stage7_v9`). When everything that matches is short, nothing is left out. In chat it also finds related words: "older" finds "old", "hike" finds "trail", and "10 days ago" finds what you said on that day.
 - **[Your rules](#your-rules),** in a window of their own.
 - **A limit on the gate's own memory** (RAM): 100 MB unless you change it under Settings. At the limit the gate stops looking at what it sent least, the oldest first. Nothing is deleted.
 
-**New since 2026-12-19,** in the source and in ContextGate.exe 1.12:
+**New since 2026-12-19,** in the source and in ContextGate.exe since 1.12:
 
 - **Save files** put a project back as it was. Only open ones you made yourself or trust.
 - **[Context files](baseline/README.md)** are general facts that a new project can start with: six programming languages, work and five sciences. They have [a place of their own](baseline/README.md#how-facts-are-sent), so they don't push out what you said.

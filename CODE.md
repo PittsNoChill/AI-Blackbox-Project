@@ -20,7 +20,7 @@ The text at the top of each file says how it works.
 
 There is one version of the gate here, `stage7_v9`. The name is `GATE_VERSION` in `config.py` and goes into the logs.
 
-`stage7_v8` was the version until 2026-12-20, and ContextGate.exe 1.12 still has it: [the last state with it](https://github.com/PittsNoChill/AI-Blackbox-Project/tree/f3a1ac4).
+`stage7_v8` was the version until 2026-12-20, also in ContextGate.exe up to 1.12: [the last state with it](https://github.com/PittsNoChill/AI-Blackbox-Project/tree/f3a1ac4).
 
 The [results](RESULTS.md) also name earlier ones: `core`, `stage6_6_ec` and `stage7_v2` to `stage7_v7`. They were removed on 2026-12-19. To try one, get [the last state that had them all](https://github.com/PittsNoChill/AI-Blackbox-Project/tree/24366411c1f30f323543291d8e56d2362ce6cdbc) and change `GATE_PROFILE` in its `config.py`.
 
