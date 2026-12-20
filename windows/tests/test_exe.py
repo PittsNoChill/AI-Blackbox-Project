@@ -102,6 +102,14 @@ try:
     req("POST", port, "/api/window", {"window": 61440}, key)
     message(port, key, "Which plant did I pick for the garden bed?")
     check("  the second message carries the first one", "tomatoes" in json.dumps(CALLS[-1][1]["messages"][:-1]))
+    want = re.search(r'^GATE_VERSION = "(\w+)"', (Path(__file__).resolve().parents[2] / "config.py").read_text(encoding="utf-8"), re.M).group(1)
+    ran = {v for f in HOME.rglob("*.jsonl") for v in re.findall(r'"gate_profile": *"(\w+)"', f.read_text(encoding="utf-8"))}
+    check("the gate inside is the one of this repository", ran == {want}, f"{want}, the log says {ran}")
+    check("  its list of related words is there", any(x.stat().st_size > 10**6 for x in (HOME / "app").rglob("word_links.txt")))
+    req("POST", port, "/api/rules", {"project": "Everyday", "rules": {"rules": [{"text": "Answer in metric units."}]}}, key); message(port, key, "How long is the bed?")
+    before = "Answer in metric units." in json.dumps(CALLS[-1][1]["messages"]); req("POST", port, "/api/rules/once", {"project": "Everyday", "on": True}, key); message(port, key, "And how wide?")
+    with_it = CALLS[-1][1]["messages"][0]["content"].startswith("=== RULES FROM THE USER ==="); message(port, key, "And how deep?")
+    check("  rules go out with the chosen message only", not before and with_it and "Answer in metric units." not in json.dumps(CALLS[-1][1]["messages"]), str((before, with_it)))
     db = [str(x.relative_to(HOME)) for x in HOME.rglob("blackbox.db") if "snapshots" not in x.parts]
     check("  the memory is in the data folder, not in the program", len(db) == 1 and not db[0].startswith("app"), str(db))
 

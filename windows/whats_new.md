@@ -1,9 +1,11 @@
-**New in 1.12**
+**New in 1.13**
 
-- **Context size, Default:** the gate sends no size, so the model uses the one set in Ollama. The page shows which size that is after your next message. If you never set one, Ollama picks it, and that can be as small as 4,096 tokens. Long replies can then break off.
-- **Context size, your own:** type any number from 8,192 to 1,048,576 in the box, or for example 80k.
+- **A new version of the gate (`stage7_v9`).** On 470 public chat questions, everything needed was sent for 91% of them, against 87% before. It sends about 5% more text for that. When everything that matches is short, nothing is left out. In chat it also finds related words, such as "hike" and "trail".
+- **Your rules:** click Rules at the top of a project to write down what the AI should follow. They are sent when you press "Send my rules with my next message", and only with that message.
+- **Changed:** a message that starts with "Project rule:" is no longer sent every time. If you used that, put those sentences in the Rules window.
+- **Gate memory:** the gate keeps to 100 MB of RAM. You can change that in Settings. Nothing is deleted when it gets full.
 
-Both are in Settings. The program still starts with 60k. They were tried with Qwen4 35B from the source, not in this file. [More about the context size](https://github.com/PittsNoChill/AI-Blackbox-Project#context-size)
+The new gate was tried with Qwen4 35B from the source, not in this file. Coding results were in the same range as before. [More about the changes](https://github.com/PittsNoChill/AI-Blackbox-Project/blob/main/RESULTS.md#the-current-version-stage7_v9)
 
 Only open save files you made yourself or trust.
 
