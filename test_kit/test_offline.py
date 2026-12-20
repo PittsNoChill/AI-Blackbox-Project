@@ -24,6 +24,7 @@ def no_network(*a, **k):
 urllib.request.urlopen = no_network
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
+import gate_rules as rules  # noqa: E402
 
 gate = kit.gate
 SELECTION = gate.select_and_build_context
@@ -279,11 +280,22 @@ class Gate(Base):
                               ("Make the first picture warmer.", "Make the second picture warmer.")):
             self.assertEqual(sent("gate", [(first, "Ok."), (second.upper(), "Ok.")], "Anything?")[1]["missing"], [])
 
-    def test_house_rules_survive_a_long_conversation_about_anything(self):
-        for ask in ("What should the invoice template do?", "Describe a poster for the fair.", "In `Core/Pricing.cs`, add the shipping rule."):
-            messages, meta = through_gate([RULES] + small_talk(150), ask)
-            self.assertIn("never call round on money", messages[0]["content"], ask)
-            self.assertLess(meta["selected_count"], 30, ask)
+    def test_rules_are_found_by_their_words_and_sent_whole_on_request(self):
+        """The gate doesn't look for rules. One in a message is found like anything else; the user's list goes out when asked for, once."""
+        ask, rule = "What should the invoice template do?", "never call round on money"
+        self.assertNotIn(rule, str(through_gate([RULES] + small_talk(150), ask)[0]))
+        self.assertIn(rule, str(through_gate([RULES] + small_talk(150), "Can I call round on money here?")[0]))
+        folder = Path(tempfile.mkdtemp(prefix="test_kit_rules_"))
+        try:
+            with mock.patch.object(rules, "RULES_DIR", folder):
+                rules.save("t", {"rules": [{"text": RULES}]})
+                self.assertNotIn(rule, str(through_gate(small_talk(20), ask)[0]))
+                rules.ONCE.add("t")
+                first = through_gate(small_talk(20), ask)[0][0]["content"]
+                self.assertTrue(first.startswith(rules.HEADER) and RULES in first, first[:300])
+        finally:
+            rules.ONCE.discard("t")
+            shutil.rmtree(folder, ignore_errors=True)
 
     def test_a_long_conversation_adds_the_last_exchange_and_little_older_talk(self):
         talk = small_talk(150)

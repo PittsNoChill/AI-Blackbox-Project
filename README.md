@@ -22,7 +22,7 @@ was tested with Claude Opus 5.5, Gemini Helium, and Qwen4 35B on a home computer
 > - **The problem:** resending a whole conversation gets slow and costly, and fails once it no longer fits.
 > - **The fix:** the gate saves everything you say and sends the model only what the current question needs.
 > - **The payoff:** Claude Opus 5.5 passed every coding test after conversations of up to 200,000 tokens, as it did with the full conversation, using 3 to 8
->   times fewer tokens. On a public test of 470 chat questions, everything needed was sent for 87%.
+>   times fewer tokens. On a public test of 470 chat questions, everything needed was sent for 91%.
 > - **The catch:** it's early. It can miss a rule you word differently later.
 
 Say you're building an inventory system with a model on your own machine. In your second message you set a rule: the core code must never use
@@ -40,7 +40,7 @@ with each message. The model's own replies are stored as unverified notes, so a 
 
 1. **Read.** Your message is filed as a question, statement, rule, correction or pasted code.
 2. **Store.** It's saved in a database on your machine, with links to what it repeats, corrects or contradicts.
-3. **Choose.** The model gets the last exchange, the earlier messages that match your prompt best, and your project-wide rules. A correction comes along with whatever it corrects.
+3. **Choose.** The model gets the last exchange and the earlier messages that match your prompt best. A correction comes along with whatever it corrects. Your own [rules](#your-rules) go along when you say so.
 4. **Add code,** in coding mode. Relevant files are sent whole if they fit, otherwise as excerpts.
 5. **Ask.** The result goes to the model, and the reply is stored.
 
@@ -58,7 +58,7 @@ with each message. The model's own replies are stored as unverified notes, so a 
 
 \* With the gate's two instruction messages joined into one. The page in the browser doesn't do that yet, and scored 0 of 35.
 
-The Qwen4 row holds every set run at this length, on several versions of the gate. Single sets ranged from 12 to 26 of 35.
+The Qwen4 row holds the sets run at this length up to 2026-12-18, on several versions of the gate. Single sets ranged from 12 to 26 of 35. The current version, `stage7_v9`, isn't in it: it passed [67 of 105](RESULTS.md#the-current-version-stage7_v9) (64%), three sets, which is inside the usual swing.
 
 **The times are for a conversation that the model server has to read from the start,** for example after the model was unloaded. While the server still remembers the conversation, sending all of it can be faster than
 the gate: the gate changes the text with every message, so most of it is read again each time. For a 1,000-token reply we calculated about 26 s with the remembered conversation and 33 s through the gate. We haven't timed that yet.
@@ -66,12 +66,12 @@ the gate: the gate changes the text with every message, so most of it is read ag
 **Finding the right messages in chat.** 470 questions from the public test [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490
 messages. Counted: how often everything needed for the answer was sent. No model was run.
 
-| | Plain word search (baseline) | Older (`stage7_v5`) | Most complete (`stage7_v6`) | Current (`stage7_v8`) |
+| | Plain word search (baseline) | `stage7_v6` | `stage7_v8` | Current (`stage7_v9`) |
 | --- | --- | --- | --- | --- |
-| **Everything needed was sent** | 77% (364 of 470) | 28% (132) | **90%** (421) | 87% (407) |
-| Text sent, tokens | 3,993 | about 400 | about 9,450 | **about 2,250** |
+| **Everything needed was sent** | 77% (364 of 470) | 90% (421) | 87% (407) | **91%** (429) |
+| Text sent, tokens | 3,993 | about 9,450 | **about 2,270** | about 2,390 |
 
-`stage7_v6` and later were designed with the help of these questions, so their figures may be flattering.
+`stage7_v6` and later were designed with the help of these questions, so their figures may be flattering. The [word list](#license) of `stage7_v9` was also counted over these conversations.
 
 **[All results](RESULTS.md):** every run, the weak spots, and the 470 questions by kind. [One line per question](results/longmemeval_470.csv) is there too.
 
@@ -81,7 +81,7 @@ messages. Counted: how often everything needed for the answer was sent. No model
 
 **Its settings:** Qwen4 35B-A3B at Q4_K_M in Ollama, thinking off, temperature 1, top-p 0.95, top-k 20 and replies of up to 6,144 tokens. [All settings, and the window in each test](RESULTS.md#the-qwen4-settings)
 
-**What the gate itself costs to run** is small: about 0.15 seconds per message, 50 to 60 MB of memory and 3 MB on disk for a chat of 500 messages. It uses no graphics memory. These stay the same
+**What the gate itself costs to run** is small: about 0.16 seconds per message, 50 to 60 MB of memory and 3 MB on disk for a chat of 500 messages. It uses no graphics memory. These stay the same
 whether the context window is set to 60,000 (what the program starts with), 100,000 or 200,000 tokens. The model is the heavy part: about 27 GB here with the 60,000 window.
 [How this was measured](RESULTS.md#what-the-gate-costs-to-run)
 
@@ -119,8 +119,9 @@ The tests are small, with one answer per starting point. The first row counts fi
 - **Gemini can't be used for coding from the page yet.** Chat works.
 - **The evidence is early:** three models, a few tasks and few repeats. Full history had one run per model at each length. The main coding tasks come from a private project, so
   others can't repeat them. The [public tests](public_tests/README.md) can be repeated.
-- **The current version is new.** In coding it was tested with the local model. In chat, what it sends was tested on
-  the 470 questions, and the answers only in one short conversation with Opus.
+- **The current version is new.** It was tested with the local model only: [15 coding answers and 60 chat questions](RESULTS.md#the-current-version-stage7_v9). Opus and Gemini were tested with earlier versions.
+- **The gate doesn't tell the model today's date.** It finds what you said "10 days ago", but the model may not be able to count back.
+- **Rules aren't sent by themselves.** The gate doesn't look for them in your messages. See [your rules](#your-rules).
 - **Coding mode has no sandbox.** It builds and runs model-written code as your own user.
 
 More in [known limits in detail](RESULTS.md#known-limits-in-detail).
@@ -177,6 +178,12 @@ python3 server.py            # then open http://127.0.0.1:8765
 
 It can also use an outside AI with your own key, and [your own AI apps](ui/README.md#your-own-ai-apps) can go through the gate. More in [ui/](ui/README.md).
 
+**New on 2026-12-20,** in the source. ContextGate.exe 1.12 still has the version before, `stage7_v8`:
+
+- **A better choice of messages** (`stage7_v9`). When everything that matches is short, nothing is left out. In chat it also finds related words: "older" finds "old", "hike" finds "trail", and "10 days ago" finds what you said on that day.
+- **[Your rules](#your-rules),** in a window of their own.
+- **A limit on the gate's own memory** (RAM): 100 MB unless you change it under Settings. At the limit the gate stops looking at what it sent least, the oldest first. Nothing is deleted.
+
 **New since 2026-12-19,** in the source and in ContextGate.exe 1.12:
 
 - **Save files** put a project back as it was. Only open ones you made yourself or trust.
@@ -194,6 +201,15 @@ python3 main.py --code --task my_shop --language python       # a new project in
 ```
 
 Your conversations stay in `data/`, `logs/` and `workspaces/` on your machine. Git ignores them.
+
+### Your rules
+
+Click **Rules** at the top of a project to write down what the AI should follow, such as "Answer in metric units".
+
+- **Only you write them.** The AI can't add or change a rule.
+- **They are sent when you say so.** "Send my rules with my next message" puts every rule that is switched on in front of that one message. The messages after it go without them.
+- **Changed since `stage7_v8`:** a message that starts with "Project rule:" is no longer taken for a rule and sent every time. It is found like any other message, when its words fit.
+- **Only on the page.** The terminal has no button for it.
 
 ### Context size
 
@@ -223,3 +239,5 @@ The context size, or window, is how much the model can hold at once. Pick it on 
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share this for any noncommercial purpose, such as personal projects, study and research. Schools, charities and public
 institutions may use it too. Commercial use needs permission. The Windows program also holds Python and a few other parts under their own licenses, listed in the `THIRD_PARTY.txt` it unpacks.
+
+`word_links.txt` lists which words often stand together. It was counted over the public conversations of [LongMemEval](https://github.com/xiaowu0162/LongMemEval) (Copyright (c) 2024 Di Wu, [MIT License](https://github.com/xiaowu0162/LongMemEval/blob/main/LICENSE)) and holds no sentences from them.

@@ -12,8 +12,8 @@ thinking mode off unless noted. The gate was improved between tests, so each res
 
 > **Which version is which.** On 2026-12-18 ten bugs were fixed in the memory, coding mode and the page, and long chat messages that set a rule now
 > also keep their other facts. Each section says whether it was measured before or after that. Coding prompts were the same after those
-> fixes in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for those three. The current version, `stage7_v8`, changes them a little and has been
-> run [with the local model only](#one-version-for-chat-and-coding).
+> fixes in `stage7_v5`, `stage7_v6` and `stage7_v7`, so the first section holds for those three. `stage7_v8` and the current version, `stage7_v9`, changed them, and have been
+> run [with the local model only](#the-current-version-stage7_v9).
 > Only the current version is in this repository now. [Where to find the earlier ones](CODE.md#earlier-versions-of-the-gate)
 
 ## The test computer
@@ -68,22 +68,23 @@ With a window of 60,000 tokens the model takes about 27 GB. About 13 GB of that 
 
 ## What the gate costs to run
 
-The gate works on the processor and uses no graphics memory. Measured on 2026-12-19 with the current version (`stage7_v8`) and no model, on a Windows 11 computer with Python 3.13.
+The gate works on the processor and uses no graphics memory. Measured on 2026-12-20 with the current version (`stage7_v9`) and no model, on a Windows 11 computer with Python 3.13.
 **Context setting:** the default window of 61,440 tokens, with up to 6,144 of them for the reply. Three chats from the
 [470-question test](#ordinary-chat-the-470-question-public-test) went through it, one message at a time:
 
 | Measure | Chat 1 | Chat 2 | Chat 3 |
 | --- | --- | --- | --- |
 | Messages, with the replies | 546 | 526 | 496 |
-| Time per prompt, first 20 | 123 ms | 126 ms | 115 ms |
-| Time per prompt, last 20 | 160 ms | 152 ms | 143 ms |
-| Slowest prompt | 266 ms | 392 ms | 223 ms |
-| Memory of the program, at the end | 47 MB | 53 MB | 60 MB |
-| Database on disk | 3.1 MB | 3.0 MB | 2.9 MB |
+| Time per prompt, first 20 | 115 ms | 119 ms | 118 ms |
+| Time per prompt, last 20 | 168 ms | 165 ms | 152 ms |
+| Slowest prompt | 335 ms | 385 ms | 327 ms |
+| Memory of the program, at the end | 52 MB | 57 MB | 60 MB |
+| Database on disk | 3.4 MB | 3.4 MB | 3.2 MB |
 
-- **It slows down only a little in a long chat:** 26 to 37 ms more per prompt after about 500 messages.
-- **The context setting doesn't change these costs.** The same chats with windows of 102,400 and 204,800 tokens sent the same amount of text, about 2,000 to 2,700 tokens per prompt by the end and 4,076 at most. Time (113 to
-  172 ms), memory and disk stayed the same too.
+- **It slows down only a little in a long chat:** 34 to 53 ms more per prompt after about 500 messages.
+- **The gate stays under its own limit of 100 MB** in these chats, so it let nothing go. Larger memories can reach it; raise it under Settings then. `stage7_v8` had no limit and took 47 to 60 MB here.
+- **The context setting doesn't change these costs.** The same chats with windows of 102,400 and 204,800 tokens sent the same amount of text, about 2,600 to 3,200 tokens per prompt by the end and 4,184 at most. Time (113 to
+  178 ms), memory and disk stayed the same too.
 - **The context setting does matter for the model,** because a larger window takes room on the graphics card. Qwen4 35B on the [test computer](#the-test-computer), in the coding tests through the gate:
 
   | Window | Share of the model on the graphics card | Writing speed |
@@ -95,6 +96,61 @@ The gate works on the processor and uses no graphics memory. Measured on 2026-12
 - **Next to the model it is small.** An answer from the local model took 35 to 70 seconds on average in the coding tests with long conversations.
 - **The chats ran one after another in the same program,** so the memory of chats 2 and 3 includes what was left from the ones before.
 - **Not included:** the page in the browser, the log of what was sent, and building C# in coding mode. There is no baseline, because sending the whole conversation needs no such step.
+
+## The current version: `stage7_v9`
+
+`stage7_v9` replaced `stage7_v8` on 2026-12-20. What is different:
+
+- **When everything that matches is short,** up to about 1,500 tokens together, nothing is left out. Before, weak matches were always dropped.
+- **Related words count, in chat only.** "Older" finds "old", "hike" finds "trail", and "10 days ago" finds what was said on that day.
+- **Only the best of the AI's own replies is sent, and whole.** Before, several went out, cut to 400 characters.
+- **In coding, the files your message is about get the room first.** Others follow as an outline or by name.
+- **Rules go out only when you ask for it,** see [your rules](README.md#your-rules). `stage7_v8` looked for rules in the messages and always sent those.
+
+**What is sent, 470 public questions, no model:**
+
+| Memory | Measure | `stage7_v8` (baseline) | `stage7_v9` (current) |
+| --- | --- | --- | --- |
+| Full, about 490 messages | Everything needed was sent | 407 of 470 | **429 of 470** |
+| | Tokens per question | **2,267** | 2,385 |
+| Small, about 20 messages | Everything needed was sent | 412 of 470 | **446 of 470** |
+| | Tokens per question | **1,294** | 1,738 |
+
+**Coding with the local model,** the five tasks after 100,000 tokens, three runs each:
+
+| Measure | `stage7_v8` (baseline), two series | `stage7_v9` (current) |
+| --- | --- | --- |
+| **Accuracy:** hidden tests passed | 65 and 48 of 105 | 67 of 105 (64%) |
+| **Input:** tokens per task | 7,459 | **7,038** |
+| **Output:** tokens per task | 1,319 and **1,098** | 1,263 |
+| **Speed:** average time per task | 40 s and **35 s** | 38 s |
+
+- **This doesn't show better coding.** Sets through the gate have passed 45 to 68 of 105 by chance alone, and 67 is inside that.
+
+**Chat with the local model.** 60 of the 470 questions, drawn by chance, one answer each:
+
+| Measure | `stage7_v9` |
+| --- | --- |
+| Everything needed was sent | 57 of 60 |
+| **Accuracy:** answered right | 50 of 60 |
+
+- **There is no baseline.** `stage7_v8` never answered these questions, and the whole conversation, about 127,000 tokens, doesn't fit the window of 61,440.
+- **Claude scored the answers,** by reading each one next to the test's own answer.
+- **Most mistakes are the model's:** it got 7 of the 57 wrong although everything was there, for example by counting wrong. It also isn't told today's date, so "10 days ago" can fail even when the right message arrives.
+- **Opus and Gemini haven't been run with this version.**
+
+<details>
+<summary><b>Every coding run</b></summary>
+
+Hidden tests passed. A 0 means there was no working code or no readable file.
+
+| Setup | S1, of 8 | M1, of 8 | M2, of 6 | L1, of 7 | L2, of 6 | Total, of 35 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Local, `stage7_v9`, run 1 | 8 | 8 | 0 | 3 | 5 | 24 |
+| Local, `stage7_v9`, run 2 | 6 | 8 | 0 | 0 | 4 | 18 |
+| Local, `stage7_v9`, run 3 | 6 | 8 | 4 | 3 | 4 | 25 |
+
+</details>
 
 ## Three models through the gate
 
@@ -170,11 +226,11 @@ The other three runs without the latest fixes, and the full history, are the 100
 ## One version for chat and coding
 
 Until `stage7_v8`, chat and coding picked their messages in different ways, and a question asked in a coding project got the older one. `stage7_v8` uses the same way for
-both. It also always sends your house rules, no longer takes pasted code for corrections, and accepts a whole file that the model sent without its file line.
+both. It also always sends your house rules (`stage7_v9` [no longer does](#the-current-version-stage7_v9)), no longer takes pasted code for corrections, and accepts a whole file that the model sent without its file line.
 
 **What is sent, checked without a model:**
 
-| Measure | `stage7_v7` (baseline) | `stage7_v8` (current) |
+| Measure | `stage7_v7` (baseline) | `stage7_v8` |
 | --- | --- | --- |
 | **Rule sentences sent, four questions in a coding project** | 3 of 29 | **29 of 29** |
 | Text in such a question, tokens, estimated | **4,593** | 7,370 |
@@ -188,7 +244,7 @@ both. It also always sends your house rules, no longer takes pasted code for cor
 
 **Coding with the local model,** the five tasks after 100,000 tokens, three runs each. The baseline is runs 4 to 6 from the first section:
 
-| Measure | `stage7_v7` (baseline) | `stage7_v8` (current) |
+| Measure | `stage7_v7` (baseline) | `stage7_v8` |
 | --- | --- | --- |
 | **Accuracy:** hidden tests passed | **68 of 105** (65%) | 65 of 105 (62%) |
 | Replies that didn't build or had no code | **1 of 15** | 2 of 15 |
@@ -396,35 +452,36 @@ The result for each question is in [results/longmemeval_470.csv](results/longmem
 
 The baseline is a plain word search (BM25), which many tools use. It sends whole messages until its space is full.
 
-| Measure | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` (current) |
-| --- | --- | --- | --- | --- | --- |
-| **All needed messages sent** | 77% (364 of 470) | 28% (132) | **90%** (421) | 87% (407) | 87% (407) |
-| The same, with every message whole | 77% | 3% | **82%** | 75% | 75% |
-| Text sent, tokens | 3,993 | **about 400** | about 9,450 | about 2,250 | about 2,240 |
+| Measure | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` | `stage7_v9` (current) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **All needed messages sent** | 77% (364 of 470) | 28% (132) | 90% (421) | 87% (407) | 87% (407) | **91%** (429) |
+| The same, with every message whole | 77% | 3% | 82% | 75% | 75% | **85%** |
+| Text sent, tokens | 3,993 | **about 400** | about 9,450 | about 2,250 | about 2,240 | about 2,390 |
 
 With 8,000 tokens the word search reaches 80%. In the small space of `stage7_v5`, about 350 tokens, it reaches 50%.
 
 **By kind of question:**
 
-| Kind | Questions | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` (current) |
-| --- | --- | --- | --- | --- | --- | --- |
-| One fact the user gave | 64 | 97% | 55% | **100%** | 98% | 98% |
-| A fact that changed | 72 | 88% | 40% | 97% | **99%** | **99%** |
-| What the user likes | 30 | 67% | 0% | **97%** | 90% | 90% |
-| When things happened | 127 | 79% | 22% | **93%** | 88% | 88% |
-| Facts spread over several chats | 121 | 55% | 30% | **85%** | 79% | 79% |
-| Something the AI said | 56 | **93%** | 7% | 66% | 68% | 68% |
+| Kind | Questions | Plain word search (baseline) | `stage7_v5` | `stage7_v6` | `stage7_v7` | `stage7_v8` | `stage7_v9` (current) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| One fact the user gave | 64 | 97% | 55% | **100%** | 98% | 98% | 98% |
+| A fact that changed | 72 | 88% | 40% | 97% | **99%** | **99%** | **99%** |
+| What the user likes | 30 | 67% | 0% | **97%** | 90% | 90% | 93% |
+| When things happened | 127 | 79% | 22% | **93%** | 88% | 88% | **93%** |
+| Facts spread over several chats | 121 | 55% | 30% | 85% | 79% | 79% | **88%** |
+| Something the AI said | 56 | **93%** | 7% | 66% | 68% | 68% | 77% |
 
-- **`stage7_v8` finds more than the word search with a little over half the text.** It gains most on facts spread over several chats.
-- **The word search is better at what the AI said.** The gate shortens the AI's replies, so part of an answer can be cut.
-- **Over all questions, counting whole messages only,** the two are about equal: 77% for the word search and 75% for `stage7_v8`.
+- **`stage7_v9` finds more than the word search with 60% of the text.** It gains most on facts spread over several chats.
+- **The word search is better at what the AI said.** The gate sends only the one reply that matches best. Until `stage7_v8` it also shortened the replies, so part of an answer could be cut.
+- **Over all questions, counting whole messages only,** the word search has 77% and `stage7_v9` 85%. The gate shortens your long messages to the sentences that match.
 - **`stage7_v5` sends little, but that isn't a saving:** something needed is missing for 72% of the questions. Mostly because a
   message that holds a fact and a question is filed as a question, and those are never sent back.
-- **`stage7_v6`, `stage7_v7` and `stage7_v8` were designed with the help of these same questions,** so 90% and 87% may be flattering. In trials on the half that wasn't used to choose
+- **`stage7_v6` and later were designed with the help of these same questions,** so their figures may be flattering. The word list of `stage7_v9` was also counted over these conversations. In a trial that left out each question's own
+  conversation, it reached 429 too. In trials on the half that wasn't used to choose
   the settings, `stage7_v7` had 86.3%, against 87.7% on the other half. There is no test on a second set yet.
 - **`stage7_v8` gets the very same questions right as `stage7_v7`.** In a project without code, the main difference is that it always sends house rules.
-- The `stage7_v8` figure comes from the whole gate, with filing and database, on all 470 questions, run on a Windows PC. Ten questions run again came out the same. The `stage7_v7` figure comes from its selection code only.
-- The text is what goes out with each message. From `stage7_v6` on, it includes the last messages of the conversation.
+- The `stage7_v9` and `stage7_v8` figures come from the whole gate, with filing and database, on all 470 questions, run on a Windows PC. Ten questions run again came out the same. The `stage7_v7` figure comes from its selection code only.
+- The text is what goes out with each message. From `stage7_v6` on, it includes the last messages of the conversation. The figure for `stage7_v9` is for the question itself, where `stage7_v8` has 2,267. The other figures of the gate are averages over the last 21 messages.
 
 **Other checks of the same versions:**
 
@@ -559,7 +616,7 @@ The parts are "experts": the model has 256 of them in each of its 40 layers and 
 
 ## The Windows program
 
-`ContextGate.exe` holds the same gate (`stage7_v8`), the page, the app connection and Python. Tested on 2026-12-18 on one Windows 11 computer. There is no baseline, because these tests only
+`ContextGate.exe` 1.12 holds `stage7_v8`, the version before the current one, the page, the app connection and Python. Tested on 2026-12-18 on one Windows 11 computer. There is no baseline, because these tests only
 show whether it works.
 
 | Test | Result |
@@ -583,8 +640,9 @@ show whether it works.
 
 ## Known limits in detail
 
-- **`stage7_v8` is new.** It has had one set of coding runs with the local model, and in chat one [short conversation with Opus](#the-windows-program). On the 470 public questions
-  it gets the same ones right as `stage7_v7`, so the chat answers measured for `stage7_v7` should still hold. Those come from one run each. Something needed was missing for about 13% of the public questions.
+- **`stage7_v9` is new.** It has had [one series of coding runs and 60 chat questions](#the-current-version-stage7_v9), all with the local model. Something needed was missing for about 9% of the public questions.
+- **Rules aren't sent by themselves.** Since `stage7_v9` the gate doesn't look for them in messages. A rule you only said in the chat comes along when its words fit. Your list of rules goes out on your button, and only from the page.
+- **The model isn't told today's date,** so it may not be able to work out "10 days ago".
 - **The coding languages other than C# are new.** Python, JavaScript, TypeScript, Java and C++ passed 79 checks with made-up replies: good files, mistakes, the user's tests and missing tools. TypeScript's
   compiler was a stand-in. No AI model has written code in them through the gate yet, so every coding result here is for C#.
 - **Gemini can't be used for coding from the page yet,** see [the first result](#three-models-through-the-gate). Chat works.
@@ -592,8 +650,8 @@ show whether it works.
   yet with a paid service. Opus was tested with the gate's exact prompts in Claude's app, given to it as files and not through this connection. `main.py` talks only to Ollama.
 - **Full history can be faster** when it fits the window and the model server has it cached.
 - **Rules worded differently can be missed.** Messages are found mainly by shared words. In one coding test on `stage7_v4`, questions that
-  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v8` still goes by shared
-  words, and helps only when the rule is in the last exchanges or near a message that was found.
+  shared no words with the rule they needed got it 0 of 15 times. In a small check on `stage7_v5`, 4 of 15 reworded questions found no memory. `stage7_v9` still goes by
+  words. In chat it also knows 13,538 words with related ones, but not in coding.
 - **Short coding messages on a new subject,** other than questions, are tied to the last coding request, which adds about 1,400 tokens that aren't needed.
 - **Very long chats are untested on the current version.** The public test stops at about 490 messages. The older `stage7_v2` and v3 found almost none of
   the sampled current facts from 200 messages on.

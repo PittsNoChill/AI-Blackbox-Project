@@ -28,7 +28,10 @@ SUPERSESSION_TOPIC_OVERLAP_THRESHOLD = 0.40
 
 # The version of the gate. It is written into the memory and the logs, so results can be told apart. The earlier versions are in the history
 # of this repository, see CODE.md.
-GATE_VERSION = "stage7_v8"
+GATE_VERSION = "stage7_v9"
+
+# The limit on the RAM the gate takes as a whole (hold.py), in megabytes. Not the model's window, and not what is sent per message.
+GATE_HOLD_MB = 100
 
 # Model call settings. Sent explicitly, so Ollama's own, often small, window doesn't apply unless you choose that.
 MODEL_NUM_CTX = 8192

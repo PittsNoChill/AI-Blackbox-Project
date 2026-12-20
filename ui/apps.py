@@ -311,10 +311,14 @@ class Gateway:
                 for user, reply in turns[-3:]:
                     self._file(store, log, project, user, THINK.sub("", reply))
             gate.send_chat = send
+            if eng.gate_rules:
+                eng.gate_rules.OUTSIDE_CONTEXT = "\n".join(system)      # a rule the app's own instructions already hold isn't added twice
             try:
                 r = gate.process_prompt(new, task_id=project, blackbox=store, log_file=log)
             finally:
                 gate.send_chat = real
+                if eng.gate_rules:
+                    eng.gate_rules.OUTSIDE_CONTEXT = ""
             answer = out["result"]["assistant_content"]
             mark = prints([*turns, (new, answer)])[-1]
             if store_it:
@@ -327,6 +331,9 @@ class Gateway:
                 self.chats = [c for c in self.chats if not (len(c["turns"]) == 1 and c["turns"][0].get("text", ("",))[0] == new)]
                 self.chats.append({"id": uuid.uuid4().hex, "project": project, "turns": [{"print": mark, "exchange": None, "text": (new, answer)}]})
                 self.note(call.app, new, "Memory used, kept if the chat goes on", project, False, self.chats[-1]["id"])
+            if not store_it:
+                e._rules_note(project, None, out["messages"])
+            e.rules_sent(project)
             self.chats = self.chats[-KEEP_CHATS:]
             self._save_chats()
             if store_it:

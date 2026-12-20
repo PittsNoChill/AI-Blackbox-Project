@@ -33,7 +33,10 @@ import ollama_client  # noqa: E402
 from blackbox import SQLiteBlackbox  # noqa: E402
 import api_client as api  # noqa: E402
 
-UI_VERSION = "context_gate_ui.v3"
+import gate_rules  # noqa: E402
+import hold  # noqa: E402
+
+UI_VERSION = "context_gate_ui.v5"
 WINDOW_MIN, WINDOW_MAX = 8192, 1048576
 DEFAULT_WINDOW = config.MODEL_WINDOW
 AI_DEFAULT = "default"                    # send no window: the size set in Ollama counts
@@ -82,6 +85,7 @@ class Engine:
             d.mkdir(parents=True, exist_ok=True)
         self.replaced_dir = data / "workspaces_replaced"
         self.settings_file, self.projects_file = data / "settings.json", data / "projects.json"
+        self.rules_log_file = data / "rules_sent.json"
         if live:
             self.db, self.workspaces = config.BLACKBOX_DB_FILE, live_coding.WORKSPACES
         else:
@@ -96,6 +100,12 @@ class Engine:
         self.ai_default, self.window_seen, self.looked_s = False, 0, 0.0
         s = self._settings()
         self.set_window(AI_DEFAULT if s.get("window_ai_default") else s.get("window", DEFAULT_WINDOW), save=False)
+        if gate_rules:
+            gate_rules.RULES_DIR = (Path(config.DATA_DIR) if live else data) / "rules"       # the rules stay with the memory they belong to
+            try:
+                self.set_hold(self._settings().get("hold_mb", getattr(config, "GATE_HOLD_MB", hold.DEFAULT_MB)), save=False)
+            except UserError:
+                self.set_hold(hold.DEFAULT_MB, save=False)
 
     def _open(self) -> None:
         self.store = SQLiteBlackbox(db_path=self.db)      # a new store, so nothing old stays in its cache
@@ -157,6 +167,84 @@ class Engine:
         if model.removesuffix(":latest") == config.DEFAULT_MODEL.removesuffix(":latest"):
             self.window_seen = size
         self._fit(size)
+
+    def set_hold(self, mb: Any, save: bool = True) -> int:
+        """The limit on the RAM the gate takes as a whole. Not the model's window, and not how much is sent."""
+        if not hold:
+            raise UserError("This gate has no such setting.")
+        if isinstance(mb, bool) or not isinstance(mb, int) or not hold.MIN_MB <= mb <= hold.MAX_MB:
+            raise UserError(f"The gate's RAM limit must be a whole number from {hold.MIN_MB} to {hold.MAX_MB:,} MB.")
+        config.GATE_HOLD_MB = mb
+        if save:
+            self._save(hold_mb=mb)
+        return mb
+
+    def hold_state(self) -> dict[str, Any] | None:
+        if not hold:
+            return None
+        gate_mb, measured = hold.gate_now_mb()
+        return {"mb": config.GATE_HOLD_MB, "default_mb": hold.DEFAULT_MB, "min_mb": hold.MIN_MB, "max_mb": hold.MAX_MB, "gate_mb": gate_mb, "measured": measured,
+                "now": hold.seen(self.store)}
+
+    # -- the user's rules ----------------------------------------------------
+    def _rules_on(self, project: Any) -> str:
+        if not gate_rules:
+            raise UserError("This gate has no rules list yet.")
+        return self._known(project)
+
+    def rules(self, project: Any) -> dict[str, Any]:
+        """The project's rules as the user left them."""
+        project = self._rules_on(project)
+        return gate_rules.state(project) | {"last": self._rules_log()["projects"].get(project)}
+
+    def save_rules(self, project: Any, data: Any) -> dict[str, Any]:
+        """The only way a rule is written: the user, on the page."""
+        project = self._rules_on(project)
+        try:
+            gate_rules.save(project, data)
+        except gate_rules.RulesError as exc:
+            raise UserError(str(exc)) from None
+        return self.rules(project)
+
+    def rules_once(self, project: Any, on: Any) -> dict[str, Any]:
+        """The next message of this project carries every rule that is switched on."""
+        project = self._rules_on(project)
+        if not isinstance(on, bool):
+            raise UserError("Choose on or off.")
+        (gate_rules.ONCE.add if on else gate_rules.ONCE.discard)(project)
+        return {"once": on}
+
+    def rules_sent(self, project: str) -> None:
+        """After a message got its answer: "send with my next message" is used up."""
+        if gate_rules:
+            gate_rules.ONCE.discard(project)
+
+    def _rules_log(self) -> dict[str, Any]:
+        """The page's own note of when rules went out. It holds no rule text."""
+        try:
+            log = json.loads(self.rules_log_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            log = {}
+        return {"projects": log.get("projects") or {}, "exchanges": log.get("exchanges") or {}}
+
+    def _rules_note(self, project: str, exchange: str | None, messages: list[dict[str, str]]) -> dict[str, Any]:
+        """Reads from the request itself whether the user's rules went along, and notes it for the page."""
+        if not gate_rules:
+            return {}
+        asked = project in gate_rules.ONCE
+        sent = sum(gate_rules.count(gate_rules.split(m["content"])[1]) for m in messages if m["role"] == "system")
+        on = sum(r["on"] for r in gate_rules.load(project)["rules"]) if asked else 0
+        log = self._rules_log()
+        last = log["projects"].get(project) or {"at": None, "since": 0}
+        if asked or sent:
+            last = {"at": now(), "exchange": exchange, "sent": sent, "left_out": max(0, on - sent), "since": 0}
+            if exchange and sent:
+                log["exchanges"][exchange] = sent
+        else:
+            last["since"] = int(last.get("since") or 0) + 1
+        log["projects"][project] = last
+        self.rules_log_file.write_text(json.dumps(log), encoding="utf-8")
+        return {"rules_asked": asked, "rules_sent": sent, "rules_left_out": max(0, on - sent)}
 
     # -- which AI answers --------------------------------------------------
     def ai(self) -> dict[str, Any]:
@@ -231,6 +319,8 @@ class Engine:
             r["code"] = self._has_code(r["name"])
             lang = self._language(r["name"])
             r["language"], r["checked"] = lang.name, lang.checked
+            r["rules"] = sum(x["on"] for x in gate_rules.load(r["name"])["rules"]) if gate_rules else 0
+            r["rules_once"] = bool(gate_rules) and r["name"] in gate_rules.ONCE
         return sorted(rows.values(), key=lambda r: r["last"] or "", reverse=True)
 
     @staticmethod
@@ -277,11 +367,12 @@ class Engine:
     def history(self, project: str) -> list[dict[str, Any]]:
         self._known(project)
         out: dict[str, dict[str, Any]] = {}
+        went = self._rules_log()["exchanges"] if gate_rules else {}        # the messages the user's rules went along with
         for ex, origin, text, at, kind in self._query(
                 "select exchange_id, origin, original_content, created_at_utc, info_type from context_records "
                 "where task_id=? and coalesce(source,'') not like 'baseline:%' order by created_at_utc, rowid", (project,)):
             e = out.setdefault(ex, {"exchange_id": ex, "at": at, "user": "", "reply": "", "result": "",
-                                    "sent": (self.sent_dir / f"{ex}.json").exists()})
+                                    "sent": (self.sent_dir / f"{ex}.json").exists(), "rules": went.get(ex, 0)})
             key = "result" if kind == "tool_output" else "user" if origin == "user" else "reply"
             e[key] = (e[key] + "\n\n" + text).strip()
         return list(out.values())
@@ -529,6 +620,7 @@ class Engine:
         snap = self.snapshot(("Coding message: " if coding else "Message: ") + " ".join(text.split())[:80], project)
         try:
             out = self._coding(project, text) if coding else self._chat(project, text)
+            self.rules_sent(project)
             self.autosave(project)
             return out
         except api.ApiError as exc:
@@ -620,6 +712,12 @@ class Engine:
                 kind = "instructions"
             elif coding and m["role"] == "user":
                 kind = "attempt" if m["content"].startswith(code_context.ATTEMPT_HEADER) else "code"
+            before, rules, rest = gate_rules.split(m["content"]) if gate_rules and kind in ("memory", "instructions") else (m["content"], "", "")
+            if rules:                                         # the user's rules, shown as their own part; the pieces together are the message as sent
+                out += [{"kind": k, "role": m["role"], "content": c} for k, c in ((kind, before), ("rules", rules)) if c]
+                m = dict(m, content=rest)
+                if not rest:
+                    continue
             out.append({"kind": kind, "role": m["role"], "content": m["content"]})
         return out
 
@@ -643,6 +741,7 @@ class Engine:
                 "prompt_tokens": total, "counted": bool(tel.get("prompt_eval_count")), "used": used,
                 "reply_room": api.REPLY_LIMIT if outside and ai["host"] else config.MODEL_NUM_PREDICT, "reply_tokens": tel.get("eval_count"), "read_s": ns("prompt_eval_duration_ns"),
                 "load_s": round(ns("load_duration_ns") + self.looked_s, 1), "tokens_per_second": tel.get("tokens_per_second"), "done_reason": tel.get("done_reason")}
+        info |= self._rules_note(project, exchange, messages)
         (self.sent_dir / f"{exchange}.json").write_text(json.dumps({"info": info, "parts": parts}, ensure_ascii=False), encoding="utf-8")
         return {"info": info, "reply": reply}
 

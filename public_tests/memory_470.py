@@ -49,6 +49,9 @@ def connect(*a, **k):
     c = _connect(*a, **k); c.execute("PRAGMA synchronous=OFF"); c.execute("PRAGMA journal_mode=MEMORY"); return c
 sqlite3.connect = connect
 
+# The gate limits the RAM of the whole program. This program also holds all the questions, so the limit is raised for the test.
+config.GATE_HOLD_MB = 4096
+
 import gate, blackbox  # noqa: E402
 from selection import estimate_tokens  # noqa: E402
 for m in list(sys.modules.values()):

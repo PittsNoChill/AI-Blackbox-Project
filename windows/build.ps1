@@ -14,7 +14,7 @@ $gate = New-Item -ItemType Directory -Force "$b\app\gate"; $py = New-Item -ItemT
 git -C $Repo archive --format=zip -o "$b\repo.zip" HEAD
 if ($LASTEXITCODE) { throw 'Git could not read the repository. Clone it with Git; a downloaded zip is not enough.' }
 Expand-Archive "$b\repo.zip" "$b\repo"
-Copy-Item "$b\repo\*.py", "$b\repo\LICENSE.md" $gate -Exclude '*_test.py', 'main.py'
+Copy-Item "$b\repo\*.py", "$b\repo\word_links.txt", "$b\repo\LICENSE.md" $gate -Exclude '*_test.py', 'main.py'
 Copy-Item "$b\repo\ui" $gate -Recurse; Copy-Item "$b\repo\coding_workload" $gate -Recurse; Copy-Item "$b\repo\baseline" $gate -Recurse
 Remove-Item "$gate\ui\start.sh", "$gate\ui\stop.sh"
 Copy-Item "$here\start_exe.py" $gate
@@ -45,7 +45,7 @@ $version = & $exe -I -c "import sys; print('%d.%d' % sys.version_info[:2])"
 $parts = @(@("Python $version", 'Copyright (c) 2001 Python Software Foundation. All rights reserved.', 'Python-2.0'), @('OpenSSL', 'Copyright (c) 1998-2026 The OpenSSL Project Authors. Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson.', 'Apache-2.0'),
   @('libffi', 'Copyright (c) 1996-2025 Anthony Green, Red Hat, Inc and others.', 'MIT'), @('Expat', 'Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper. Copyright (c) 2001-2025 Expat maintainers.', 'MIT'),
   @('bzip2', 'Copyright (C) 1996-2019 Julian R Seward.', 'bzip2-1.0.6'), @('zlib', 'Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler.', 'Zlib'),
-  @('XZ Utils (liblzma)', 'The XZ Utils authors and contributors.', 'public domain'), @('SQLite', '', 'public domain'), @('Microsoft Visual C++ runtime', 'Copyright (c) Microsoft Corporation.', 'redistributable file of Visual Studio'))
+  @('XZ Utils (liblzma)', 'The XZ Utils authors and contributors.', 'public domain'), @('SQLite', '', 'public domain'), @('LongMemEval (gate\word_links.txt was counted over it)', 'Copyright (c) 2024 Di Wu', 'MIT'), @('Microsoft Visual C++ runtime', 'Copyright (c) Microsoft Corporation.', 'redistributable file of Visual Studio'))
 $t = "Context Gate contains these parts made by others. The gate's own license is in gate\LICENSE.md.`r`n`r`n" + (($parts | ForEach-Object { "$($_[0])  -  $($_[2])`r`n    $($_[1])" }) -join "`r`n")
 foreach ($l in 'Python-2.0', 'Apache-2.0', 'MIT', 'bzip2-1.0.6', 'Zlib') { $t += "`r`n`r`n" + ('=' * 70) + "`r`n$l`r`n`r`n" + [IO.File]::ReadAllText("$here\licenses\$l.txt") }
 [IO.File]::WriteAllText("$b\app\THIRD_PARTY.txt", $t)

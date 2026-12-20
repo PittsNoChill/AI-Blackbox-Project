@@ -4,13 +4,16 @@ The project's code: how files are stored, and how they are sent in coding mode. 
 Storing. Every version of a file the model writes is kept in the memory under a separate name ("<project>::files"), so the code stays out of
 the selection. A new version replaces the one before it.
 
-Sending. Files the message is about come first: named in it, with build errors, using a type it names, or changed last turn. Also a file that
-holds a number the message names, so "the default stack limit is 64, not 99" finds the file with the 99. They go out in full while that
-fits. A file that doesn't fit goes as an excerpt: every public member by its declaration and the first line of its comment, and the members
-this message most likely needs in full. The text says so, and asks the model not to ask for the rest. The other files follow in the
-smallest form. The latest build and test result goes along, and there is room left for the answer.
+Sending. The files the message is about come first: named in it, with build errors, or changed last turn. When there is none of those, the
+files that use a type it names or hold a number it names, so "the default stack limit is 64, not 99" finds the file with the 99. They go out
+in full while that fits. A file that doesn't fit goes as an excerpt: every public member by its declaration and the first line of its
+comment, and the members this message most likely needs in full, the best match first. The text says so, and asks the model not to ask for
+the rest. Only then come the other files: as an outline when they have to do with the first ones, else by name only. Before v9 every file
+got an outline first, and with a dozen files in a project those took the place of the members the message was about.
+The latest build and test result goes along, and there is room left for the answer.
 
-Room. coding_num_ctx asks for a larger window, in steps and up to NUM_CTX_MAX, while there would be under 3,000 tokens for a file.
+Room. coding_num_ctx asks for a larger window, in steps and up to NUM_CTX_MAX, while there would be under 3,000 tokens for a file the
+message is about.
 
 The last attempt. When the user didn't apply the files of the last reply, they are shown once more, marked as not applied.
 """
@@ -211,6 +214,13 @@ def rank_files(files: dict[str, str], prompt: str, feedback: str, last_written: 
     return ranked
 
 
+def files_about(ranked: list[tuple[str, int, list[str]]]) -> set[str]:
+    """The files the turn is about: named in it, with build errors, or changed last turn. Only when there is none, the files that use a
+    named type or hold a named value. A type that half the project uses must not make half the project part of the turn."""
+    sure = {name for name, _, reasons in ranked if {"named in the turn", "has build errors", "changed last turn"} & set(reasons)}
+    return sure or {name for name, score, _ in ranked if score > 0}
+
+
 def inject_code_channel(messages: list[dict[str, str]], channel_text: str) -> list[dict[str, str]]:
     """Insert the code channel as a user message just before the final message (the turn's prompt)."""
     block = {"role": "user", "content": channel_text}
@@ -223,7 +233,7 @@ def inject_code_channel(messages: list[dict[str, str]], channel_text: str) -> li
 # Excerpts, and the part of the message that holds the code
 # ----------------------------------------------------------------------------------------------------------
 
-CODE_CONTEXT_VERSION = "stage6_6.code_context_v4.v3"
+CODE_CONTEXT_VERSION = "code_context.v9b.1"
 CODE_FLOOR_TOKENS = 3000
 NUM_CTX_STEP = 4096
 NUM_CTX_MAX = max(16384, config.MODEL_WINDOW)      # follows the window
@@ -261,12 +271,12 @@ def coding_num_ctx(base_num_ctx: int, other_messages: list[dict[str, str]], rele
 
 
 def relevant_file_count(conv_db: Path, task_id: str, prompt: str, last_feedback: str, last_written: list[str]) -> int:
-    """How many current files the turn is about (rank score above 0), at least 1."""
+    """How many current files the turn is about (files_about), at least 1."""
     store = SQLiteBlackbox(db_path=conv_db)
     files = {name: rec["original_content"] for name, rec in _current_file_records(store, task_id).items()
              if rec["info_type"] == "code_file"}
     ranked = rank_files(files, prompt, last_feedback or "", last_written or [])
-    return max(1, sum(1 for _, score, _ in ranked if score > 0))
+    return max(1, len(files_about(ranked)))
 
 
 def _mask(code: str, strings: bool = True) -> str:
@@ -640,62 +650,72 @@ def build_code_channel(conv_db: Path, task_id: str, prompt: str, last_feedback: 
             parts += [block(n) for n, _, _ in ranked if form[n] in order and order[form[n]] == rank]
         omitted = [n for n, _, _ in ranked if form[n] == "omitted"]
         if omitted:
-            parts.append("\nNot shown for lack of space: " + ", ".join("Core/" + n for n in omitted) + ".\n")
+            parts.append("\nAlso in the project, not shown: " + ", ".join("Core/" + n for n in omitted) + ".\n")
         return "".join(parts)
 
     def fits() -> bool:
         return estimate_code_tokens(render()) <= budget_tokens
 
+    about = files_about(ranked)
     # 1a. Every file the turn is about gets a place first, most relevant first: excerpt, else excerpt without
     #     comments, else outline. 1b. Then each is tried in full, most relevant first, so one large
     #     file can't crowd out a second one.
-    for name, score, _ in ranked:
-        if score <= 0:
+    for name, _, _ in ranked:
+        if name not in about:
             continue
         for choice in ("excerpt", "excerpt_nodoc", "outline"):
             form[name] = choice
             if fits():
                 break
             form[name] = "omitted"
-    for name, score, _ in ranked:
-        if score <= 0 or form[name] == "omitted":
+    for name, _, _ in ranked:
+        if name not in about or form[name] == "omitted":
             continue
         prev = form[name]
         form[name] = "full"
         if not fits():
             form[name] = prev
-    for name, score, _ in ranked:        # a relevant file with no room even as an outline: full only if that fits
-        if score > 0 and form[name] == "omitted":
+    for name, _, _ in ranked:        # a relevant file with no room even as an outline: full only if that fits
+        if name in about and form[name] == "omitted":
             form[name] = "full"
             if not fits():
                 form[name] = "omitted"
-    # 2. Every other file, the smallest form first, while it fits.
-    for name, _, _ in ranked:
-        if form[name] == "omitted":
-            for choice in ("outline", "excerpt_nodoc", "excerpt"):
-                form[name] = choice
+    # 2. In the excerpts of these files, show members in full, best match first, while it fits. They come before any other file:
+    #    an outline of a file the turn isn't about must not take the place of a member it is about.
+    def members_in_full(names: set[str]) -> None:
+        for name, k, _ in members:
+            if name in names and form[name] in ("excerpt", "excerpt_nodoc"):
+                full_members[name].add(k)
+                if not fits():
+                    full_members[name].discard(k)
+
+    members_in_full(about)
+    # 3. The other files. Free room is no reason to send one: it goes as an outline when it uses a type or holds a value named in the
+    #    turn, or when the files of step 1 use a type it declares; else only its name goes. A turn that points at no file at all gets
+    #    every file as an outline, or better, as far as they fit.
+    used = {w for name in about for w in IDENT_RE.findall(files[name])}
+    for name, score, _ in ranked:
+        if form[name] != "omitted" or name in about:
+            continue
+        types = set(DECLARED_TYPE_RE.findall(files[name]))
+        if about and not score and types and not types & used:
+            continue
+        for choice in ("outline",) if about else ("outline", "excerpt_nodoc", "excerpt"):
+            form[name] = choice
+            if fits():
+                break
+            form[name] = "omitted"
+    if not about:
+        for name, _, _ in ranked:
+            for better in ("full", "excerpt"):
+                prev = form[name]
+                if prev == "omitted":
+                    break
+                form[name] = better
                 if fits():
                     break
-                form[name] = "omitted"
-            if form[name] == "outline":
-                for better in ("excerpt", "excerpt_nodoc"):
-                    form[name] = better
-                    if fits():
-                        break
-                    form[name] = "outline"
-    # 3. Upgrade to full files, most relevant first, while it fits.
-    for name, _, _ in ranked:
-        if form[name] != "full" and form[name] != "omitted":
-            prev = form[name]
-            form[name] = "full"
-            if not fits():
                 form[name] = prev
-    # 4. In excerpts, show members in full, best match first, while it fits.
-    for name, k, _ in members:
-        if form[name] in ("excerpt", "excerpt_nodoc"):
-            full_members[name].add(k)
-            if not fits():
-                full_members[name].discard(k)
+        members_in_full(set(files))
 
     text = render()
     return {

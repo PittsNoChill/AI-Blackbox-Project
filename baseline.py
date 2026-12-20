@@ -152,13 +152,18 @@ def facts(records: list[dict[str, Any]], query: str, newer: list) -> list[dict[s
     """The facts that fit the message, best first. newer: the user's clear corrections, as selection.py finds them."""
     import selection                                        # here, because selection.py imports this file
     query = " ".join(w for w in selection.WORD_RE.findall(query.lower()) if w.replace("'", "") not in FILLER)
-    mix = selection.WordMatch([r for r in records if is_baseline(r) and not int(r.get("is_superseded", 0))], query)
+    words = selection.Counter(selection.words_of(query))
+    records = [r for r in records if is_baseline(r) and not int(r.get("is_superseded", 0))]
+    tables = [selection.counts_of(r["original_content"]) for r in records]
+    _, rare, average = selection.rarity(tables, words)
+    score = [sum(selection.worth(w, t, words, rare, average) for w in words if w in t[0]) for t in tables]
     picked, used = [], 0
-    for rec in mix.hits:
-        if len(picked) == FACTS_MAX or mix.score[rec["record_id"]] < FACTS_FLOOR * mix.score[mix.hits[0]["record_id"]]:
+    for i in sorted(range(len(records)), key=lambda i: (score[i], records[i]["created_at_utc"]), reverse=True):
+        if not score[i] or len(picked) == FACTS_MAX or score[i] < FACTS_FLOOR * max(score):
             break
-        words = set(selection._words(shown(rec["original_content"])))
-        if any(a.core and a.core <= words for _, _, attrs in newer for a in attrs):
+        rec = records[i]
+        own = set(selection.words_of(shown(rec["original_content"])))
+        if any(selection.names(a, own) for _, _, attrs in newer for a in attrs):
             continue
         cost = selection.estimate_tokens(shown(rec["original_content"])) + 2
         if used + cost <= FACTS_MAX_TOKENS:

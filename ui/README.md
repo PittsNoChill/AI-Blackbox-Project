@@ -18,6 +18,8 @@ The page only answers on the machine it runs on. If that is another computer, co
 - **Save files.** The page keeps one save file per project and writes it again after every step. The Save button makes an extra one, which is never
   overwritten. Open one under the three dots to put the project back as it was then, memory and code. They are in `data/saves/`.
 - **Facts to start with.** A new project can begin with one of the [context files](../baseline/README.md): general facts for a programming language, for work or for a science. A language you pick there is also the one its code is written in.
+- **Rules.** Write down what the AI should follow, per project. Only you can change them, and they go out only with the message you choose. The page shows when they did. [More about it](../README.md#your-rules)
+- **Gate memory (RAM).** The gate keeps to 100 MB of regular memory, with the program and the page. You can change the limit under Settings, from 50 to 4,096 MB. It isn't the context size, and it doesn't change how much is sent.
 - **Context size.** 60k, 100k, 200k or your own number. **Default** sends no size, so the model uses the one set in Ollama. [More about it](../README.md#context-size). The setting applies to this program only.
 - **Which AI answers.** The local model (the default), or an outside AI with an OpenAI-style address: OpenAI, Google Gemini, OpenRouter or any
   other. The gate picks what to send in the same way for both.

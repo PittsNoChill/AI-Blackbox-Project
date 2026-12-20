@@ -22,6 +22,7 @@
   <header>
     <button id="side-open" class="quiet icon" type="button" aria-label="Projects"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
     <h2 id="project-name"></h2>
+    <button id="rules-open" class="quiet" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v11H4zM6.2 5.5h3.6M6.2 8h3.6M6.2 10.5h2"/></svg><span id="rules-count">Rules</span></button>
     <button id="save" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8L13.5 5v8.5h-11v-11zM5 2.5V6h5V2.5M5 13.5V9.5h6v4"/></svg>Save</button>
     <button id="undo" class="quiet" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 3 6l3 3M3 6h6a4 4 0 0 1 0 8H6"/></svg>Undo</button>
     <div class="menu">
@@ -73,6 +74,11 @@
   <p class="meta" id="window-note"></p>
   <div id="window-choices" class="cards" role="group" aria-labelledby="window-title"></div>
   <form id="window-form" class="row"><label for="window-typed">Your own size, in tokens</label><input id="window-typed" inputmode="numeric" autocomplete="off" placeholder="80000 or 80k"><button>Set</button></form>
+  <div id="hold-part" hidden>
+  <h3 id="hold-title">Gate memory (RAM)</h3>
+  <p class="meta" id="hold-note"></p>
+  <form id="hold-form" class="row"><label for="hold-typed">Limit in MB</label><input id="hold-typed" inputmode="numeric" autocomplete="off"><button>Set</button></form>
+  </div>
   <h3 id="apps-title">Your AI apps</h3>
   <p class="meta" id="apps-note"></p>
   <div id="apps-on" class="cards" role="group" aria-labelledby="apps-title">
@@ -108,6 +114,13 @@
 <li><strong>Use the same words.</strong> The gate matches words, not meaning. If you said GPU before, ask about the GPU, not the graphics card.</li>
 <li><strong>Use one project for each subject.</strong> Then nothing from another subject gets picked.</li>
 <li><strong>Check what matters.</strong> The AI can be wrong, even with the right memory.</li></ul></div></details>
+  <details name="help" id="help-rules"><summary>Rules</summary><div><p>A rule is something the AI should follow, for example "Answer in metric units". Click <strong>Rules</strong> at the top of a project.</p>
+<ul><li><strong>Only you write rules.</strong> The AI can't add, change or remove one. They are kept in a file of your own; the list shows where it is.</li>
+<li><strong>They are sent when you say so.</strong> Press "Send my rules with my next message". That one message carries every rule that is switched on, in front of everything else the AI gets. The messages after it go without them, until you press the button again.</li>
+<li><strong>You can see it.</strong> The Rules button shows when the next message carries them. Under an answer it says how many rules went along, and <strong>What was sent</strong> lists them under Your rules. The Rules window says when they last went out.</li>
+<li><strong>A rule that is already there isn't added twice.</strong> If a rule stands word for word in what the AI gets anyway, the gate leaves it out and says so.</li></ul>
+<p>The AI keeps nothing between two messages. It knows a rule only while the rule is in what it gets. So send them again when the AI seems to have lost track.</p>
+<p>The gate does not look for rules in your messages. A message that starts with "Project rule:" is an ordinary message: it is kept, and it comes along when it fits what you ask.</p></div></details>
   <details name="help" id="help-fix"><summary>Fixing mistakes</summary><div><ul><li><strong>Something changed:</strong> just say so, for example "The shop opens at 8 am now, not 7". The newer one counts.</li>
 <li><strong>Take back the last step:</strong> use Undo at the top. You can go back up to 50 steps, one at a time, in all projects. An undo can't be redone.</li>
 <li><strong>Start over:</strong> open the three dots at the top and pick Clear project. Undo can still bring it back.</li></ul></div></details>
@@ -127,6 +140,7 @@
 <p><strong>Context size</strong>, also called the window, is how much the local model can hold at once. 60k is enough for most things.</p>
 <ul><li><strong>Default:</strong> the gate asks for no size. The model uses the one set in Ollama, and the gate fits its own text to it. If you never set one, Ollama picks it, and that can be as small as 4,096.</li>
 <li><strong>Your own size:</strong> type any number from 8,192 to 1,048,576 in the box, or for example 80k, and click Set. Larger sizes need more graphics memory.</li></ul>
+<p><strong>Gate memory</strong> is something else: the limit on the RAM the gate itself takes, with the program, the page and everything it holds of your projects. It doesn't change how much is sent. At the limit the gate lets go of what it sent least, oldest first. Nothing is deleted: those entries stay on disk and come back when you raise the limit.</p>
 <button type="button" data-go="ai-title">Open this setting</button></div></details>
   <details name="help" id="help-apps"><summary>Using your normal AI app</summary><div><p>You don't have to use this page. Your own AI app can use the gate too, while the Context Gate is running.</p>
 <ul><li><strong>An app made for Ollama</strong> may need no change.</li>
@@ -166,6 +180,19 @@
     <label>Text<textarea id="file-text" rows="14"></textarea></label>
     <div class="row"><button class="main">Save</button><button type="button" id="file-cancel" class="quiet">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="rules-box" aria-labelledby="rules-title">
+  <div class="head"><h2 id="rules-title">Rules</h2><button class="quiet icon" data-close type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="notice" role="status" hidden></div>
+  <p class="meta">Only you write these. The AI can't add or change a rule. They go to the AI only when you press the button below.</p>
+  <ul id="rules-list"></ul>
+  <div class="row"><button id="rule-add" type="button">Add a rule</button><button id="rules-save" class="main" type="button">Save rules</button><span class="meta" id="rules-cost"></span></div>
+  <h3>Sending</h3>
+  <div class="row"><button id="rules-once" type="button" aria-pressed="false">Send my rules with my next message</button></div>
+  <p id="rules-once-note"></p>
+  <p class="meta" id="rules-last"></p>
+  <p class="meta">File: <code id="rules-file"></code></p>
 </dialog>
 
 <dialog id="saves" aria-labelledby="saves-title">

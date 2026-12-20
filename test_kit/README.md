@@ -28,7 +28,7 @@ With `--go` you see the replies in random order without names, and pick the best
 answer is. The table, every prompt and every reply are saved in `runs/`.
 
 A message counts as kept when at least one of its sentences was sent. Left out isn't always bad: small talk is better
-left out. A rule or a correction isn't.
+left out. A correction isn't, and neither is a rule that the question is about.
 
 ## What the gate can miss
 

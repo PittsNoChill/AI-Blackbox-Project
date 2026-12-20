@@ -37,7 +37,7 @@ class App:
         return {"version": eng.UI_VERSION, "live": e.live, "window": e.window, "window_ai_default": e.ai_default, "window_seen": e.window_seen, "default_window": eng.DEFAULT_WINDOW,
                 "model": eng.config.DEFAULT_MODEL, "ai": e.ai(), "projects": e.projects(), "starts": [{"id": c["id"], "name": c["name"]} for c in eng.baseline.choices()], "save_problem": e.save_problem, "undo": snaps[-1] if snaps else None, "undo_steps": len(snaps),
                 "job": None if j is None else {k: j[k] for k in ("id", "project", "text", "coding", "done")} | {"seconds": round(time.time() - j["t0"])},
-                "waiting": e.waiting() if j is None or j["done"] else None, "apps": self.apps.state()}
+                "waiting": e.waiting() if j is None or j["done"] else None, "apps": self.apps.state(), "hold": e.hold_state(), "has_rules": bool(eng.gate_rules)}
 
     def start(self, body: dict) -> dict:
         if not self.lock.acquire(blocking=False):
@@ -73,6 +73,7 @@ class App:
         if path == "/api/history": return {"turns": e.history(p)}
         if path == "/api/sent": return e.sent(q.get("exchange", ""))
         if path == "/api/saves": return e.saves(p)
+        if path == "/api/rules": return e.rules(p)
         if path == "/api/files": e._known(p); return {"files": e.context_files(p)}
         if path == "/api/file": return {"text": e.read_file(p, q.get("name", ""))}
         raise KeyError(path)
@@ -84,6 +85,9 @@ class App:
                    "/api/ai/outside": lambda: {"ai": self.e.use_api(b.get("service"), b.get("address"), b.get("model"), b.get("key"))},
                    "/api/ai/check": lambda: self.e.check_api(b.get("service"), b.get("address"), b.get("key")),
                    "/api/ai/forget": lambda: {"ai": self.e.remove_key()},
+                   "/api/hold": lambda: {"hold": self.e.set_hold(b.get("mb"))},
+                   "/api/rules": lambda: self.e.save_rules(b.get("project"), b.get("rules")),
+                   "/api/rules/once": lambda: self.e.rules_once(b.get("project"), b.get("on")),
                    "/api/apps": lambda: self.apps.change(b.get("on"), b.get("project")),
                    "/api/apps/remember": lambda: self.apps.remember(b.get("name"), b.get("on")),
                    "/api/apps/keep": lambda: self.apps.keep(b.get("id")),

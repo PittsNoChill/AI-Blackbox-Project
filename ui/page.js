@@ -1,9 +1,9 @@
 "use strict";
 const $ = id => document.getElementById(id), key = document.querySelector("meta[name=gate-key]").content;
-const KINDS = { instructions: "Coding instructions", memory: "Memory the gate picked", code: "Project code", attempt: "Last rejected files", message: "Your message" };
+const KINDS = { instructions: "Coding instructions", rules: "Your rules", memory: "Memory the gate picked", code: "Project code", attempt: "Last rejected files", message: "Your message" };
 // Measured with Qwen4 35B on a 16 GB graphics card, coding questions through the gate, about 8,000-10,000 tokens read. Yours will differ.
 const SIZES = [[61440, "60k", "About 50 s a question"], [102400, "100k", "About 45 s a question"], [204800, "200k", "About 70 s a question"]];
-let state = null, project = null, shown = null, watching = null, clean = "";
+let state = null, project = null, shown = null, watching = null, clean = "", draft = null, savedRules = "";
 const num = n => Number(n || 0).toLocaleString("en-US"), many = (n, one, more) => `${num(n)} ${n === 1 ? one : more}`;
 const busy = () => !!(state?.job && !state.job.done), sizeName = n => state.window_ai_default ? "default" : SIZES.find(s => s[0] === n)?.[1] || num(n);
 const keep = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the page works without it */ } } };
@@ -41,7 +41,8 @@ async function refresh() {
   $("ai-now").textContent = outside ? ai.model : "Local model"; $("window-now").textContent = (outside ? ai.host : `${local}, ${sizeName(state.window)} window`) + (state.live ? ". LIVE memory" : "");
   $("ai-local").setAttribute("aria-pressed", !outside); $("ai-outside").setAttribute("aria-pressed", outside); $("ai-local").disabled = $("ai-outside").disabled = $("ai-save").disabled = busy();
   $("ai-local-note").textContent = `${local}, on your own computer. Nothing leaves it.`; $("ai-outside-note").textContent = outside ? `${ai.model} at ${ai.host}. Click to change it.` : "Uses your own key, and may cost money.";
-  $("goes-to").classList.toggle("out", outside); $("goes-to").textContent = outside ? `Your message and the memory picked for it go to ${ai.host}. It may charge for each message.` : state.waiting ? "Approve or reject the files first, then you can send the next message." : "Enter sends. Shift + Enter starts a new line.";
+  $("goes-to").classList.toggle("out", outside); const armed = state.projects.find(p => p.name === project)?.rules_once ? "Your rules go along with your next message. " : "";
+  $("goes-to").textContent = armed + (outside ? `Your message and the memory picked for it go to ${ai.host}. It may charge for each message.` : state.waiting ? "Approve or reject the files first, then you can send the next message." : "Enter sends. Shift + Enter starts a new line.");
   const own = state.window_ai_default, seen = state.window_seen;
   const choice = (n, label, note) => { const b = el("button", { type: "button", disabled: busy(), onclick: guard(() => setWindow(n)) }, el("strong", { textContent: label }), el("span", { className: "meta", textContent: note })); b.setAttribute("aria-pressed", n === (own ? "default" : state.window)); return b; };
   showApps();
@@ -50,6 +51,8 @@ async function refresh() {
   if (document.activeElement !== $("window-typed")) $("window-typed").value = "";
   $("memory-kind").textContent = state.live ? "This page uses the LIVE memory." : "This page uses its own copy of the memory. The live one isn't touched."; $("memory-kind").classList.toggle("live", state.live);
   $("project-name").textContent = project || "Context Gate";
+  const mine = state.projects.find(p => p.name === project); $("rules-open").hidden = !state.has_rules || !project; $("rules-count").textContent = (mine?.rules ? `Rules (${mine.rules})` : "Rules") + (mine?.rules_once ? ": with next message" : ""); $("rules-open").classList.toggle("armed", !!mine?.rules_once);
+  showHold();
   $("undo").disabled = busy() || !state.undo; $("undo").title = state.undo ? `Takes back: ${state.undo.label} (${state.undo.project})` : "Nothing to undo";
   if ($("new-start").options.length < 2) $("new-start").append(...(state.starts || []).map(s => el("option", { value: s.id, textContent: s.name })));
   $("save").disabled = busy() || !project || !!state.waiting || !state.projects.some(p => p.name === project && p.records); $("save").title = "Keeps this project as a new save file"; $("saves-open").disabled = !project;
@@ -124,7 +127,7 @@ async function history() {
   $("chat").replaceChildren(...(turns.length || (busy() && state.job.project === project) ? turns.map(t => el("div", { className: "turn" },
     t.user ? el("div", { className: "you", textContent: t.user }) : null, t.reply ? reply(t.reply) : null,
     t.result ? el("details", {}, el("summary", { textContent: "Build result" }), el("div", { className: "sent-text", textContent: t.result })) : null,
-    el("div", { className: "tools" }, t.reply ? copyButton(() => t.reply) : null, t.sent ? el("button", { type: "button", className: "quiet", textContent: "What was sent", onclick: guard(() => !$("details").hidden && shown === t.exchange_id ? details(false) : sent(t.exchange_id)) }) : null, t.at ? when(t.at) : null)))
+    el("div", { className: "tools" }, t.reply ? copyButton(() => t.reply) : null, t.sent ? el("button", { type: "button", className: "quiet", textContent: "What was sent", onclick: guard(() => !$("details").hidden && shown === t.exchange_id ? details(false) : sent(t.exchange_id)) }) : null, t.rules ? el("span", { className: "tag", textContent: `${many(t.rules, "rule", "rules")} sent` }) : null, t.at ? when(t.at) : null)))
     : [el("div", { className: "start" }, el("h3", { textContent: project }), el("p", { textContent: "Nothing here yet. Tell it the facts and decisions that matter. The gate remembers them and brings back what fits each message." }), el("button", { type: "button", className: "quiet", textContent: "How it works", onclick: () => help() }))]));
   pending(); atEnd();
   if (!$("details").hidden && shown === null) { const last = turns.filter(t => t.sent).pop(); if (last) await sent(last.exchange_id); else details(false); }
@@ -162,10 +165,13 @@ async function sent(id) {
   const secs = (info.read_s || 0) + (info.load_s || 0), cut = info.done_reason === "length" ? " The reply was cut off at its size limit." : "", items = []; let kind = null;
   for (const p of parts) {
     if (p.kind !== kind) { kind = p.kind; items.push(el("h3", { textContent: KINDS[kind] })); }
-    items.push(el("details", { className: "part" }, el("summary", {}, el("span", { textContent: peek(p.content) }), el("span", { className: "meta", textContent: num(p.tokens) })), el("div", { className: "sent-text", textContent: p.content })));
+    const lines = p.kind === "rules" ? p.content.split("\n").filter(x => /^\d+\. /.test(x)).map(x => x.replace(/^\d+\. /, "")) : null;      // the rules part: say how many, and the first one
+    items.push(el("details", { className: "part" }, el("summary", {}, el("span", { textContent: lines ? `${many(lines.length, "rule", "rules")}: ${lines[0] || ""}`.slice(0, 140) : peek(p.content) }), el("span", { className: "meta", textContent: num(p.tokens) })), el("div", { className: "sent-text", textContent: p.content })));
   }
   $("pane-sent").replaceChildren(...[
     el("p", { className: "big" }, el("strong", { textContent: many(info.prompt_tokens, "token", "tokens") }), info.outside ? ` to ${info.outside} (${info.model})` : !sized ? ". Ollama didn't say how large its window is." : `, ${share < 1 ? "under 1" : share.toFixed(0)}% of the window`), bar, list,
+    !("rules_asked" in info) ? null : info.rules_sent ? (info.rules_left_out ? el("p", { className: "meta", textContent: `${many(info.rules_left_out, "of your rules", "of your rules")} already stood in this request word for word and ${info.rules_left_out === 1 ? "was" : "were"} not added again.` }) : null)
+      : el("p", { className: info.rules_asked ? "warn" : "meta", textContent: info.rules_asked ? "You asked for your rules with this message. Each of them already stood in the request word for word, so none was added." : "Your rules were not sent with this message." }),
     info.used.memory || info.older === 0 ? null : el("p", { className: "warn", textContent: "The gate found nothing in memory for this message. It matches words, not meaning, so try the words you used before, for example GPU instead of graphics card." }),
     ...items,
     el("p", { className: "meta", textContent: info.outside ? `${info.counted ? "The total is the service's own count" : "The service gave no count, so the total is an estimate"}; the split is an estimate. The answer took ${Number(info.seconds || 0).toFixed(0)} s` + (info.reply_tokens ? ` and ${num(info.reply_tokens)} tokens, its thinking included.` : ".") + cut
@@ -196,6 +202,46 @@ async function files() {
 function edit(name, body, suggested = "") { $("files-list").hidden = true; $("editor").hidden = false; $("file-name").value = name || suggested; $("file-name").readOnly = !!name; $("file-text").value = body; clean = name ? body : ""; (name || suggested ? $("file-text") : $("file-name")).focus(); }
 const unsaved = () => !$("editor").hidden && $("file-text").value !== clean;
 async function leaveEditor() { if (unsaved() && !await ask("Close without saving? Your changes to this file are lost.", "Close without saving")) return false; $("editor").hidden = true; $("files-list").hidden = false; return true; }
+
+// ---- the user's rules. Only this window writes them, and they go out only on the user's button
+const tokens = t => Math.ceil(t.length / 4) + 2, ruleData = () => ({ rules: draft.rules.map(r => ({ id: r.id, text: r.text, on: r.on })) });
+const rulesChanged = () => !!draft && JSON.stringify(ruleData()) !== savedRules;
+function takeRules(d) { draft = d; draft.rules = d.rules.map(r => ({ ...r })); savedRules = JSON.stringify(ruleData()); showRules(); }
+function showRules() {
+  const d = draft;
+  $("rules-file").textContent = d.file;
+  $("rules-list").replaceChildren(...(d.rules.length ? d.rules.map((r, i) => {
+    const text = el("textarea", { rows: 2, value: r.text, maxLength: d.max_chars, placeholder: "For example: Answer in metric units." }); text.setAttribute("aria-label", `Rule ${i + 1}`);
+    const sw = el("input", { type: "checkbox", checked: r.on });
+    text.oninput = () => { r.text = text.value; marks(); }; sw.onchange = () => { r.on = sw.checked; marks(); };
+    return el("li", {}, text, el("div", { className: "row" }, el("label", { className: "check" }, sw, " On"), el("button", { type: "button", className: "quiet bad", textContent: "Remove", onclick: () => { d.rules.splice(i, 1); showRules(); } })));
+  }) : [el("li", { className: "meta", textContent: "No rules yet." })]));
+  $("rule-add").disabled = d.rules.length >= d.max_rules;
+  const l = d.last, at = l?.at ? new Date(l.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+  $("rules-last").textContent = !l ? "Your rules were never sent in this project."
+    : (l.at ? (l.sent ? `Last sent ${at}: ${many(l.sent, "rule", "rules")}` : `Last asked for ${at}: none was added`) + (l.left_out ? `, ${l.left_out} left out because ${l.left_out === 1 ? "it" : "they"} already stood in that request word for word.` : ".") : "Your rules were never sent in this project.")
+      + (l.since ? ` ${many(l.since, "message", "messages")} since then went without them.` : "");
+  marks();
+}
+function marks() {                              // what follows every keystroke: the cost, and whether there is something to save
+  const d = draft, on = d.rules.filter(r => r.on && r.text.trim()), all = on.reduce((n, r) => n + tokens(r.text.trim()), 0), changed = rulesChanged();
+  $("rules-cost").textContent = on.length ? `Sending ${on.length === 1 ? "it" : `all ${num(on.length)}`} takes about ${num(all)} tokens.` : "";
+  $("rules-save").disabled = !changed || busy(); $("rules-save").textContent = changed ? "Save rules" : "Saved";
+  $("rules-once").disabled = changed || busy() || !on.length; $("rules-once").setAttribute("aria-pressed", !!d.once); $("rules-once").textContent = d.once ? "Your rules go with your next message. Click to cancel" : "Send my rules with my next message";
+  $("rules-once-note").textContent = d.once ? "That one message carries them. After it they are not sent again until you press the button again." : changed ? "Save first, then you can send them." : on.length ? "Not switched on: your next message goes without your rules." : "";
+  $("rules-once-note").className = d.once ? "ok" : "meta";
+}
+async function leaveRules() { if (rulesChanged() && !await ask("Close without saving? Your changes to the rules are lost.", "Close without saving")) return false; draft = null; return true; }
+
+// ---- the gate's RAM, and its limit
+function showHold() {
+  const h = state.hold; $("hold-part").hidden = !h; if (!h) return;
+  const n = h.now, mb = x => x >= 10 ? x.toFixed(0) : x.toFixed(1), now = n ? n.now_mb : h.gate_mb, guess = !(n ? n.measured : h.measured);
+  $("hold-note").textContent = `The gate takes ${guess ? "about " : ""}${mb(now)} MB of RAM now. Its limit is ${num(h.mb)} MB. `
+    + (n ? `About ${mb(n.program_mb)} MB is the program and the page. The rest is what it holds of your projects, ${many(n.held, "entry", "entries")}, and the search tables for them. ` + (n.let_go ? `${many(n.let_go, "entry is", "entries are")} let go for now, the ones sent least and oldest first. They stay on disk and come back when you raise the limit. ` : "") : "")
+    + "This isn't the model's window, and it doesn't change how much is sent." + (guess ? " This system doesn't say how much RAM a program takes, so the number is an estimate." : "");
+  if (document.activeElement !== $("hold-typed")) $("hold-typed").value = ""; $("hold-typed").placeholder = String(h.mb);
+}
 
 // ---- save files
 async function saves() {
@@ -251,7 +297,13 @@ $("saves-open").onclick = guard(async () => { menu(false); $("saves").showModal(
 $("saves-form").onsubmit = e => { e.preventDefault(); guard(async () => { const t = await saveNow($("saves-name").value); $("saves-name").value = ""; await saves(); say(t); })(); };
 $("clear").onclick = guard(async () => { menu(false); if (!await ask(`Clear everything the gate remembers in "${project}", and its code? Undo can bring it back. Context files and save files stay.`, "Clear project")) return; await api("/api/clear", { project }); shown = null; await open(project); say("The project is empty now.", false, ["Undo", undo]); });
 
-for (const b of document.querySelectorAll("[data-close]")) b.onclick = async () => { const d = b.closest("dialog"); if (d.id !== "files-box" || await leaveEditor()) d.close(); };
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = async () => { const d = b.closest("dialog"); if (d.id === "files-box" ? await leaveEditor() : d.id === "rules-box" ? await leaveRules() : true) d.close(); };
+$("rules-box").oncancel = e => { if (rulesChanged()) { e.preventDefault(); leaveRules().then(ok => { if (ok) $("rules-box").close(); }); } };
+$("rules-open").onclick = guard(async () => { $("rules-title").textContent = `Rules in ${project}`; $("rules-box").showModal(); takeRules(await api("/api/rules?project=" + encodeURIComponent(project))); });
+$("rule-add").onclick = () => { draft.rules.push({ text: "", on: true }); showRules(); $("rules-list").lastChild.querySelector("textarea").focus(); };
+$("rules-save").onclick = guard(async () => { const once = draft.once; takeRules(await api("/api/rules", { project, rules: ruleData() })); draft.once = once; marks(); await refresh(); say("The rules are saved. They are sent only when you press the button for it."); });
+$("rules-once").onclick = guard(async () => { const d = await api("/api/rules/once", { project, on: !draft.once }); draft.once = d.once; marks(); await refresh(); });
+$("hold-form").onsubmit = e => { e.preventDefault(); guard(async () => { const m = $("hold-typed").value.trim().match(/^(\d[\d, ]*)\s*(mb)?$/i); if (!m) throw new Error("Type a limit in MB, for example 100."); await api("/api/hold", { mb: Number(m[1].replace(/[, ]/g, "")) }); $("hold-typed").value = ""; await refresh(); say("Set. It takes effect with your next message."); })(); };
 $("files-box").oncancel = e => { if (unsaved()) { e.preventDefault(); leaveEditor().then(ok => { if (ok) $("files-box").close(); }); } };
 // ---- help
 function help(topic = "steps") { side(false); $("help-" + topic).open = true; $("help").showModal(); $("help").scrollTop = 0; }
