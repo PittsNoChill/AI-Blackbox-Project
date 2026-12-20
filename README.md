@@ -54,11 +54,14 @@ with each message. The model's own replies are stored as unverified notes, so a 
 | Gemini Helium | not run | 34 of 35* |
 | Qwen4 35B, home computer | 13 of 35 (37%), 1 set | **313 of 525 (60%)**, 15 sets |
 | Input per task, Qwen4 35B | about 121,000 tokens | **about 7,900 tokens** |
-| Time per task, Qwen4 35B | 262 s | **42 s** |
+| Time per task, Qwen4 35B, conversation read from the start | 262 s | **42 s** |
 
 \* With the gate's two instruction messages joined into one. The page in the browser doesn't do that yet, and scored 0 of 35.
 
 The Qwen4 row holds every set run at this length, on several versions of the gate. Single sets ranged from 12 to 26 of 35.
+
+**The times are for a conversation that the model server has to read from the start,** for example after the model was unloaded. While the server still remembers the conversation, sending all of it can be faster than
+the gate: the gate changes the text with every message, so most of it is read again each time. For a 1,000-token reply we calculated about 26 s with the remembered conversation and 33 s through the gate. We haven't timed that yet.
 
 **Finding the right messages in chat.** 470 questions from the public test [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval), each after about 490
 messages. Counted: how often everything needed for the answer was sent. No model was run.
